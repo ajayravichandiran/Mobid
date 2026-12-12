@@ -1,0 +1,275 @@
+
+ion-content {
+  --background: #f5f7fb;
+}
+
+ion-toolbar {
+  --background: #ffffff;
+}
+
+.orders-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+
+.page-heading {
+  margin-bottom: 25px;
+
+  span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #2563eb;
+  }
+
+  h1 {
+    color: #111827;
+    font-size: 27px;
+    font-weight: 800;
+    margin: 8px 0;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 13px;
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  text-align: left;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  cursor: pointer;
+
+  &.selected {
+    background: #eff6ff;
+    border-color: #2563eb;
+  }
+
+  span {
+    display: block;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    font-size: 30px;
+    margin-top: 10px;
+  }
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+
+  h2 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 12px;
+    margin: 7px 0 0;
+  }
+}
+
+.refresh-button {
+  flex-shrink: 0;
+  padding: 10px 13px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2563eb;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-card {
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+
+  h3 {
+    color: #111827;
+    font-size: 17px;
+    font-weight: 800;
+    margin: 6px 0 0;
+  }
+}
+
+.order-label {
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.status {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+
+  &.paid {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.shipped {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+
+  &.delivered {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &.cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.amount-section {
+  background: #f8fafc;
+  padding: 16px;
+  margin: 18px 0;
+  border-radius: 12px;
+
+  small {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    font-size: 25px;
+    margin-top: 6px;
+  }
+}
+
+.order-details {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-bottom: 17px;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  span {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  strong {
+    font-size: 12px;
+    color: #111827;
+    text-align: right;
+  }
+}
+
+.order-id {
+  font-size: 10px !important;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.payment-note {
+  border-radius: 10px;
+  background: #fffbeb;
+  padding: 12px;
+  color: #92400e;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.view-button {
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  background: #2563eb;
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.empty-state {
+  background: white;
+  border-radius: 18px;
+  padding: 36px 18px;
+  text-align: center;
+
+  .empty-icon {
+    font-size: 45px;
+  }
+
+  h3 {
+    color: #111827;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 13px;
+  }
+}
+
+.feedback {
+  text-align: center;
+  color: #64748b;
+}
+
+.error {
+  text-align: center;
+  color: #dc2626;
+}
+
+.order-details-button {
+  margin-bottom: 10px;
+  background: #0f172a;
+}

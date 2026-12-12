@@ -1,0 +1,127 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab5"> </ion-back-button>
+    </ion-buttons>
+
+    <ion-title>My Orders</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="orders-page">
+    <div class="page-heading">
+      <span>BIDMOB ORDER CENTER</span>
+      <h1>My Orders 📦</h1>
+      <p>Track your purchases and auction sales.</p>
+    </div>
+
+    <!-- Order statistics -->
+    <div class="stats-grid">
+      <button
+        type="button"
+        class="stat-card"
+        [class.selected]="selectedView() === 'purchases'"
+        (click)="setView('purchases')"
+      >
+        <span>🛍️ My Purchases</span>
+        <strong>{{ purchases().length }}</strong>
+      </button>
+
+      <button type="button" class="stat-card" [class.selected]="selectedView() === 'sales'" (click)="setView('sales')">
+        <span>🏪 My Sales</span>
+        <strong>{{ sales().length }}</strong>
+      </button>
+    </div>
+
+    <!-- Orders header -->
+    <div class="section-heading">
+      <div>
+        <h2>{{ selectedView() === 'purchases' ? 'My Purchases' : 'My Sales' }}</h2>
+
+        <p>
+          {{ selectedView() === 'purchases' ? 'Products you won at auction' : 'Products purchased through your auctions'
+          }}
+        </p>
+      </div>
+
+      <button type="button" class="refresh-button" [disabled]="loading()" (click)="loadOrders()">Refresh</button>
+    </div>
+
+    <!-- Loading / error -->
+    <p class="feedback" *ngIf="loading()">Loading orders...</p>
+
+    <p class="error" *ngIf="error()">{{ error() }}</p>
+
+    <ng-container *ngIf="!loading()">
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="!error() && visibleOrders().length === 0">
+        <div class="empty-icon">📦</div>
+
+        <h3>No orders yet</h3>
+
+        <p *ngIf="selectedView() === 'purchases'">When you win an auction, your order will appear here.</p>
+
+        <p *ngIf="selectedView() === 'sales'">When someone wins one of your auctions, the order will appear here.</p>
+      </div>
+
+      <!-- Order cards -->
+      <div class="orders-list">
+        <div class="order-card" *ngFor="let order of visibleOrders()">
+          <div class="order-header">
+            <div>
+              <span class="order-label">ORDER</span>
+              <h3>{{ order.product_title }}</h3>
+            </div>
+
+            <span
+              class="status"
+              [class.paid]="order.status === 'paid'"
+              [class.shipped]="order.status === 'shipped'"
+              [class.delivered]="order.status === 'delivered'"
+              [class.cancelled]="order.status === 'cancelled'"
+            >
+              {{ statusLabel(order.status) }}
+            </span>
+          </div>
+
+          <div class="amount-section">
+            <small>Winning Amount</small>
+
+            <strong> ₹{{ order.winning_amount | number:'1.2-2' }} </strong>
+          </div>
+
+          <div class="order-details">
+            <div>
+              <span> {{ selectedView() === 'purchases' ? 'Seller' : 'Buyer' }} </span>
+
+              <strong> {{ selectedView() === 'purchases' ? order.seller_name : order.buyer_name }} </strong>
+            </div>
+
+            <div>
+              <span>Order Created</span>
+
+              <strong> {{ order.created_at | date:'mediumDate' }} </strong>
+            </div>
+
+            <div>
+              <span>Order ID</span>
+
+              <strong class="order-id"> {{ order.id }} </strong>
+            </div>
+          </div>
+
+          <div class="payment-note" *ngIf="order.status === 'awaiting_payment'">
+            Payment has not been confirmed yet.
+          </div>
+
+          <button type="button" class="view-button order-details-button" (click)="openOrder(order)">
+            📦 View Order Details
+          </button>
+
+          <button type="button" class="view-button" (click)="openAuction(order)">View Auction Details →</button>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>

@@ -1,0 +1,110 @@
+
+ion-content {
+  --background: #f4f6fa;
+}
+
+.profile-card,
+.listing-card,
+.review-card {
+  margin: 12px 0 18px;
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgba(15, 23, 42, 0.06);
+}
+
+.profile-card {
+  text-align: center;
+  padding: 16px 8px;
+
+  h1 {
+    font-size: 23px;
+    font-weight: 800;
+    margin: 12px 0 7px;
+    color: #111827;
+  }
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: white;
+  font-size: 33px;
+  font-weight: 800;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.rating-box {
+  margin-top: 22px;
+  padding: 18px;
+  background: #eff6ff;
+  border-radius: 13px;
+
+  p {
+    margin: 7px 0 0;
+    color: #475569;
+    font-size: 12px;
+  }
+}
+
+.rating-number {
+  color: #b45309;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 26px 4px 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+  }
+}
+
+.listing-card {
+  ion-card-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+.auction-button {
+  margin-top: 16px;
+}
+
+.review-card {
+  strong {
+    color: #b45309;
+  }
+
+  p {
+    line-height: 1.6;
+    color: #374151;
+    margin: 10px 0;
+  }
+
+  small {
+    color: #64748b;
+  }
+}
+
+.empty-state,
+.center-state {
+  padding: 28px 14px;
+  text-align: center;
+  color: #64748b;
+}

@@ -1,0 +1,104 @@
+
+<ion-content>
+  <div class="auth-container">
+
+    <div class="brand">
+      <div class="brand-icon">🔨</div>
+      <h1>Bid<span>Mob</span></h1>
+      <p>Discover. Bid. Win.</p>
+    </div>
+
+    <div class="auth-card">
+      <h2>
+        {{ mode() === 'login' ? 'Welcome Back!' : 'Create Account' }}
+      </h2>
+
+      <p class="subtitle">
+        {{ mode() === 'login'
+          ? 'Log in to continue your bidding journey.'
+          : 'Join BidMob and start bidding today.' }}
+      </p>
+
+      <form #authForm="ngForm"
+            (ngSubmit)="submit(authForm)">
+
+        <div class="field" *ngIf="mode() === 'register'">
+          <label for="name">Full Name</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            placeholder="Enter your name"
+            [(ngModel)]="form.name"
+            minlength="2"
+            maxlength="100"
+            autocomplete="name"
+            required />
+        </div>
+
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            [(ngModel)]="form.email"
+            autocomplete="email"
+            email
+            required />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Enter your password"
+            [(ngModel)]="form.password"
+            [autocomplete]="mode() === 'login'
+              ? 'current-password' : 'new-password'"
+            [minlength]="mode() === 'register' ? 10 : null"
+            required />
+        </div>
+
+        <p class="error" *ngIf="error()">
+          {{ error() }}
+        </p>
+
+        <p class="success" *ngIf="success()">
+          {{ success() }}
+        </p>
+
+        <ion-button
+          expand="block"
+          type="submit"
+          [disabled]="authForm.invalid || loading()">
+          {{ loading() ? 'Please wait...' :
+             mode() === 'login' ? 'Login' : 'Create Account' }}
+        </ion-button>
+
+      </form>
+
+      <p class="switch">
+        {{ mode() === 'login'
+          ? "Don't have an account?"
+          : 'Already have an account?' }}
+
+        <button
+          type="button"
+          (click)="changeMode(
+            mode() === 'login' ? 'register' : 'login'
+          )">
+          {{ mode() === 'login' ? 'Sign Up' : 'Login' }}
+        </button>
+      </p>
+    </div>
+
+    <p class="footer">
+      Secure bidding starts here.
+    </p>
+
+  </div>
+</ion-content>

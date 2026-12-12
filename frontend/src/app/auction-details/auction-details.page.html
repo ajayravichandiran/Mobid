@@ -1,0 +1,162 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1"> </ion-back-button>
+    </ion-buttons>
+    <ion-title>Auction Details</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="container" *ngIf="loading() && !auction()">
+    <p>Loading auction...</p>
+  </div>
+
+  <div class="container" *ngIf="error() && !auction()">
+    <p>{{ error() }}</p>
+  </div>
+
+  <div class="container" *ngIf="auction() as item">
+    <div class="product-image">
+      <img *ngIf="imageUrl(item.image_url) as image; else fallback" [src]="image" [alt]="item.title" />
+
+      <ng-template #fallback>📦</ng-template>
+    </div>
+
+    <div class="product-info">
+      <span class="category">{{ item.category }}</span>
+      <h1>{{ item.title }}</h1>
+      <p>{{ item.description }}</p>
+      <p>Condition: {{ item.condition }}</p>
+    </div>
+
+    <div class="bid-card">
+      <span> {{ item.current_bid === null ? 'Starting Price' : 'Current Highest Bid' }} </span>
+
+      <h2>₹{{ currentPrice(item) | number:'1.0-2' }}</h2>
+
+      <div class="timer">⏱ {{ timeLeft(item) }}</div>
+
+      <p class="socket-state">{{ connected() ? '● Live updates connected' : '● Live updates disconnected' }}</p>
+    </div>
+    <app-auction-watch-button></app-auction-watch-button>
+
+    <div class="bid-section">
+      <h3>Place Your Bid</h3>
+
+      <p *ngIf="bidRuleLoading() && isOpen(item)" role="status">Loading current minimum bid...</p>
+
+      <p *ngIf="bidRuleError() && isOpen(item)" role="alert">
+        {{ bidRuleError() }}
+        <button type="button" (click)="loadBidRule()">Retry</button>
+      </p>
+
+      <ng-container *ngIf="minimumBidAmount() as minimum">
+        <p *ngIf="isOpen(item)">
+          Minimum Next Bid:
+          <strong> ₹{{ +minimum | number:'1.0-2' }} </strong>
+        </p>
+      </ng-container>
+
+      <ng-container *ngIf="minimumIncrementAmount() as increment">
+        <p *ngIf="isOpen(item)">BidMob Minimum Increment: ₹{{ +increment | number:'1.0-2' }}</p>
+      </ng-container>
+
+      <div *ngIf="isOpen(item)">
+        <label for="custom-bid"> Your Custom Bid (₹) </label>
+
+        <input
+          id="custom-bid"
+          name="customBid"
+          type="text"
+          inputmode="decimal"
+          class="form-control"
+          placeholder="Enter your bid amount"
+          [(ngModel)]="customBidAmount"
+          [disabled]="bidding() || !!pendingBid()"
+        />
+      </div>
+
+      <p *ngIf="pendingBid()" role="status">
+        An earlier bid of ₹{{ pendingBid()!.amount }} has an uncertain result. Retry will use the same request ID and
+        amount.
+      </p>
+
+      <p>Total Bids: {{ item.bid_count }}</p>
+
+      <!-- OPTION 1: BID EXACTLY THE MINIMUM -->
+      <ion-button
+        *ngIf="isOpen(item) && !pendingBid()"
+        expand="block"
+        type="button"
+        (click)="placeBid('minimum')"
+        [disabled]="!canPlaceMinimumBid(item)"
+      >
+        Bid Minimum — ₹{{ +(minimumBidAmount() ?? '0') | number:'1.0-2' }}
+      </ion-button>
+
+      <!-- OPTION 2: PLACE A CUSTOM AMOUNT -->
+      <ion-button
+        *ngIf="isOpen(item) && !pendingBid()"
+        expand="block"
+        fill="outline"
+        type="button"
+        (click)="placeBid('custom')"
+        [disabled]="!canSubmitBid(item)"
+      >
+        Place Custom Bid
+      </ion-button>
+
+      <!-- SAFE RETRY FOR AN UNCERTAIN REQUEST -->
+      <ion-button
+        *ngIf="pendingBid()?.auctionId === item.id"
+        expand="block"
+        color="warning"
+        type="button"
+        (click)="placeBid('retry')"
+        [disabled]="!canRetryBid(item)"
+      >
+        Retry Previous Bid
+      </ion-button>
+
+      <p *ngIf="!isOpen(item) && !pendingBid()">This auction is not accepting bids.</p>
+
+      <p *ngIf="bidMessage()" [class.bid-success]="bidAccepted()" [class.bid-error]="!bidAccepted()" role="status">
+        {{ bidMessage() }}
+      </p>
+
+      <small> Your bid amount will be validated by the BidMob server. </small>
+    </div>
+
+    <div class="history" *ngIf="item.status === 'ended'">
+      <h3>🏆 Auction Result</h3>
+
+      <div *ngIf="item.has_winner">
+        <p>Auction completed successfully!</p>
+
+        <p>Winning Bid</p>
+
+        <h2>₹{{ item.winning_amount | number:'1.0-2' }}</h2>
+      </div>
+
+      <div *ngIf="!item.has_winner">
+        <p>This auction ended without a winning bid.</p>
+      </div>
+    </div>
+
+    <div class="history">
+      <h3>Bid History</h3>
+
+      <p *ngIf="bidHistory().length === 0">No bids yet. Be the first bidder!</p>
+
+      <div class="history-item" *ngFor="let bid of bidHistory(); let i = index">
+        <div>
+          <strong>Bid {{ bidHistory().length - i }}</strong>
+          <p>{{ bid.created_at | date:'short' }}</p>
+        </div>
+
+        <strong> ₹{{ +bid.amount | number:'1.0-2' }} </strong>
+      </div>
+    </div>
+  </div>
+</ion-content>

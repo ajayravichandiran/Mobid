@@ -1,0 +1,187 @@
+
+ion-content {
+  --background: #f5f7fb;
+}
+
+ion-toolbar {
+  --background: #ffffff;
+}
+
+.result-page {
+  max-width: 700px;
+  padding: 24px 16px 60px;
+  margin: 0 auto;
+}
+
+.page-heading {
+  margin-bottom: 24px;
+
+  span {
+    font-size: 11px;
+    font-weight: 800;
+    color: #2563eb;
+    letter-spacing: 1.4px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #111827;
+    margin: 8px 0;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 13px;
+  }
+}
+
+.product-card,
+.empty-card,
+.winner-details {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 17px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.product-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    color: #0f172a;
+    font-size: 19px;
+    margin: 0;
+  }
+}
+
+.product-card p {
+  font-size: 10px;
+  color: #94a3b8;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+
+  &.ended {
+    background: #dcfce7;
+    color: #166534;
+  }
+}
+
+.winner-card {
+  text-align: center;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  border-radius: 20px;
+  padding: 32px 18px;
+  margin-bottom: 22px;
+
+  .trophy {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+
+  span {
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  h1 {
+    font-size: 36px;
+    color: #166534;
+    margin: 12px 0;
+  }
+
+  p {
+    color: #166534;
+    font-size: 12px;
+  }
+}
+
+.empty-card {
+  text-align: center;
+  color: #475569;
+
+  .trophy {
+    font-size: 42px;
+  }
+}
+
+.section-heading h2,
+.winner-details h2 {
+  color: #111827;
+  font-size: 18px;
+  margin: 0 0 16px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.summary-item {
+  background: white;
+  border: 1px solid #e5e7eb;
+  padding: 17px;
+  border-radius: 14px;
+
+  span {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    margin-top: 10px;
+    font-size: 17px;
+  }
+}
+
+.detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+
+  span {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  strong {
+    color: #111827;
+    font-size: 12px;
+    text-align: right;
+  }
+}
+
+.error-card {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.info-message {
+  text-align: center;
+  color: #64748b;
+}

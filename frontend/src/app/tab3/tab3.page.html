@@ -1,0 +1,136 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Sell on BidMob</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="sell-container">
+    <div class="page-heading">
+      <span>SELLER CENTER</span>
+      <h1>Create an Auction</h1>
+      <p>Turn your products into exciting auctions.</p>
+    </div>
+
+    <form #listingForm="ngForm" (ngSubmit)="publish(listingForm)">
+      <div class="form-card">
+        <h2>Product Photos</h2>
+        <p>Upload a clear picture of your product.</p>
+
+        <label class="upload-box">
+          <img *ngIf="photoPreview()" [src]="photoPreview()!" alt="Product preview" />
+
+          <div *ngIf="!photoPreview()">
+            <span class="upload-icon">📸</span>
+            <strong>Tap to upload photo</strong>
+            <small>JPG, PNG or WebP · Max 5 MB</small>
+          </div>
+
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" hidden />
+        </label>
+      </div>
+
+      <div class="form-card">
+        <h2>Product Information</h2>
+
+        <label for="product-title">Product Name *</label>
+        <input
+          id="product-title"
+          name="title"
+          type="text"
+          class="form-control"
+          placeholder="e.g. Canon DSLR Camera"
+          [(ngModel)]="form.title"
+          maxlength="100"
+          required
+        />
+
+        <label for="category">Category *</label>
+        <select id="category" name="category" class="form-control" [(ngModel)]="form.category" required>
+          <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+        </select>
+
+        <label for="condition">Product Condition *</label>
+        <select id="condition" name="condition" class="form-control" [(ngModel)]="form.condition" required>
+          <option value="New">Brand New</option>
+          <option value="Used - Like New">Like New</option>
+          <option value="Used - Good">Used - Good</option>
+          <option value="Used - Fair">Used - Fair</option>
+        </select>
+
+        <label for="description">Description *</label>
+        <textarea
+          id="description"
+          name="description"
+          class="form-control"
+          rows="4"
+          placeholder="Describe your product..."
+          [(ngModel)]="form.description"
+          required
+        >
+        </textarea>
+      </div>
+
+      <div class="form-card">
+        <h2>Auction Settings</h2>
+
+        <label for="price">Starting Price (₹) *</label>
+        <input
+          id="price"
+          name="startingPrice"
+          class="form-control"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="Enter starting price"
+          [(ngModel)]="form.startingPrice"
+          required
+        />
+
+        <p class="demo-note">
+          🔒 Minimum bid increments are controlled by BidMob. Sellers cannot change bidding increments.
+        </p>
+
+        <label for="duration">Auction Duration *</label>
+        <select id="duration" name="durationHours" class="form-control" [(ngModel)]="form.durationHours" required>
+          <option [ngValue]="1">1 Hour</option>
+          <option [ngValue]="6">6 Hours</option>
+          <option [ngValue]="12">12 Hours</option>
+          <option [ngValue]="24">24 Hours</option>
+          <option [ngValue]="48">2 Days</option>
+          <option [ngValue]="168">7 Days</option>
+        </select>
+      </div>
+
+      <p class="success-message" *ngIf="success()">✅ {{ success() }}</p>
+
+      <p class="error-message" *ngIf="error()">{{ error() }}</p>
+
+      <ion-button expand="block" type="submit" [disabled]="listingForm.invalid || !photoPreview() || saving()">
+        {{ saving() ? 'Publishing...' : 'Publish Auction' }}
+      </ion-button>
+    </form>
+
+    <div class="my-listings" *ngIf="listings().length">
+      <h2>My Published Listings</h2>
+
+      <div class="listing-card" *ngFor="let listing of listings()">
+        <img *ngIf="listing.image_url as url" [src]="imageUrl(url)" [alt]="listing.title" />
+
+        <div class="photo-placeholder" *ngIf="!listing.image_url">📦</div>
+
+        <div>
+          <strong>{{ listing.title }}</strong>
+
+          <p>{{ listing.category }}</p>
+
+          <span> ₹{{ listing.starting_price | number:'1.0-0' }} </span>
+
+          <p>{{ listing.auction_status }}</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="demo-note">Your published listings are saved in BidMob's PostgreSQL database.</p>
+  </div>
+</ion-content>

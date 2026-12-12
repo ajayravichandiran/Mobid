@@ -1,0 +1,81 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>My Profile</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="profile-container">
+    @if (user(); as account) {
+
+    <div class="profile-card">
+      <div class="avatar">{{ initials() }}</div>
+
+      <h1>{{ account.name }}</h1>
+
+      <p>{{ account.email }}</p>
+
+      <span class="account-badge"> {{ account.role === 'admin' ? 'Administrator' : 'BidMob Member' }} </span>
+    </div>
+
+    <div class="account-section">
+      <h2>Account Information</h2>
+
+      <div class="info-row">
+        <span>Full Name</span>
+        <strong>{{ account.name }}</strong>
+      </div>
+
+      <div class="info-row">
+        <span>Email Address</span>
+        <strong>{{ account.email }}</strong>
+      </div>
+
+      <div class="info-row">
+        <span>Account Type</span>
+        <strong>{{ account.role }}</strong>
+      </div>
+
+      <div class="info-row">
+        <span>Account Status</span>
+        <strong class="active">Active Session</strong>
+      </div>
+    </div>
+
+    <div class="account-section">
+      <h2>Quick Actions</h2>
+
+      <ion-button expand="block" (click)="explore()"> Explore Auctions </ion-button>
+
+      <ion-button expand="block" fill="outline" (click)="sell()"> Sell a Product </ion-button>
+    </div>
+    <ion-button expand="block" fill="outline" (click)="openWatchlist()"> ❤️ My Watchlist </ion-button>
+
+    <ion-button expand="block" color="danger" fill="outline" (click)="logout()"> Logout </ion-button>
+
+    } @else {
+
+    <div class="guest-card">
+      <div class="guest-icon">👤</div>
+
+      <h1>Welcome to BidMob</h1>
+
+      <p>Log in to manage your account, participate in auctions and sell products.</p>
+
+      <ion-button expand="block" (click)="login()"> Login / Register </ion-button>
+    </div>
+
+    }
+  </div>
+
+  <div class="seller-center-entry">
+    <div>
+      <h3>🏪 Seller Center</h3>
+      <p>Manage your listings, bids and auction results.</p>
+    </div>
+
+    <button type="button" (click)="openSellerDashboard()">Open Dashboard →</button>
+  </div>
+
+  <button type="button" class="profile-orders-entry" (click)="openMyPurchases()">📦 My Purchases →</button>
+</ion-content>

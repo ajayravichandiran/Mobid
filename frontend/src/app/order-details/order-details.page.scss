@@ -1,0 +1,326 @@
+
+ion-content {
+  --background: #f5f7fb;
+}
+
+ion-toolbar {
+  --background: #ffffff;
+}
+
+.order-page {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+
+.page-heading {
+  margin-bottom: 24px;
+
+  span {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+  }
+
+  h1 {
+    color: #111827;
+    font-size: 27px;
+    font-weight: 800;
+    margin: 8px 0;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 13px;
+  }
+}
+
+.product-card,
+.details-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    color: #111827;
+    font-size: 20px;
+    margin: 0;
+  }
+}
+
+.status {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 20px;
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+
+  &.cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.order-id {
+  overflow-wrap: anywhere;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.price-box {
+  background: #eff6ff;
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 18px;
+
+  span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  strong {
+    display: block;
+    color: #1d4ed8;
+    font-size: 30px;
+    margin-top: 8px;
+  }
+}
+
+.details-card h2 {
+  color: #111827;
+  font-size: 18px;
+  margin: 0 0 22px;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 24px;
+  opacity: 0.48;
+
+  &.completed,
+  &.current {
+    opacity: 1;
+  }
+
+  strong {
+    color: #1f2937;
+    font-size: 14px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: #2563eb;
+    font-size: 11px;
+  }
+}
+
+.step-icon {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.timeline-step.completed .step-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.timeline-step.current .step-icon {
+  background: #2563eb;
+  color: white;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+
+  span {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  strong {
+    color: #111827;
+    font-size: 12px;
+    text-align: right;
+  }
+}
+
+.payment-note {
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.cancelled-message {
+  color: #b91c1c;
+  background: #fef2f2;
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.error-card {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.feedback {
+  text-align: center;
+  color: #64748b;
+}
+
+.payment-feedback {
+  padding: 14px;
+  background: #eff6ff;
+  border-radius: 12px;
+  color: #1d4ed8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+ion-button {
+  margin-bottom: 12px;
+}
+
+
+.shipping-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+  }
+
+  input {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: white;
+    color: #111827;
+    padding: 13px;
+    font-size: 14px;
+    outline: none;
+
+    &:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px #dbeafe;
+    }
+  }
+}
+
+.fulfillment-feedback {
+  padding: 14px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  margin: 15px 0;
+  line-height: 1.6;
+}
+
+
+.history-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 0 22px 4px;
+
+  strong {
+    color: #111827;
+    font-size: 13px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 11px;
+  }
+}
+
+.history-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #2563eb;
+  flex-shrink: 0;
+}
+
+
+.reputation-score {
+  font-size: 25px;
+  font-weight: 800;
+  color: #f59e0b;
+  margin: 12px 0;
+}
+
+.recent-review {
+  padding: 13px 0;
+  border-top: 1px solid #ffffff;
+
+  strong {
+    color: #f59e0b;
+  }
+
+  p {
+    margin: 8px 0;
+    line-height: 1.6;
+  }
+
+  small {
+    color: #64748b;
+  }
+}
+
+.review-input {
+
+  display: block;
+  width: 100%;
+  margin: 10px 0 18px;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: rgb(255, 255, 255);
+  color: #000000;
+  font: inherit;
+}
+
+textarea.review-input {
+  resize: vertical;
+}

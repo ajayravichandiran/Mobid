@@ -1,0 +1,82 @@
+
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1">
+      </ion-back-button>
+    </ion-buttons>
+
+    <ion-title>❤️ My Watchlist</ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="loadWatchlist()">
+        Refresh
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <div class="state" *ngIf="loading()">
+    <ion-spinner></ion-spinner>
+    <p>Loading saved auctions...</p>
+  </div>
+
+  <p class="error" *ngIf="errorMessage()">
+    {{ errorMessage() }}
+  </p>
+
+  <div
+    class="state"
+    *ngIf="
+      !loading() &&
+      !errorMessage() &&
+      auctions().length === 0
+    ">
+
+    <h2>🤍 Nothing saved yet</h2>
+    <p>Discover an auction and tap Save Auction.</p>
+  </div>
+
+  <ion-card *ngFor="let item of auctions()">
+    <ion-card-content>
+
+      <h2>{{ item.product_title }}</h2>
+
+      <ion-badge
+        [color]="item.is_live ? 'success' : 'medium'">
+        {{ item.is_live ? 'Live Auction' : 'Ended' }}
+      </ion-badge>
+
+      <p>
+        Ends:
+        {{ item.end_at | date:'medium' }}
+      </p>
+
+      <p class="saved-date">
+        Saved:
+        {{ item.saved_at | date:'mediumDate' }}
+      </p>
+
+      <div class="actions">
+        <ion-button
+          size="small"
+          (click)="viewAuction(item.auction_id)">
+          View Auction
+        </ion-button>
+
+        <ion-button
+          size="small"
+          fill="outline"
+          color="danger"
+          [disabled]="removingId() !== null"
+          (click)="removeAuction(item.auction_id)">
+          Remove
+        </ion-button>
+      </div>
+
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>

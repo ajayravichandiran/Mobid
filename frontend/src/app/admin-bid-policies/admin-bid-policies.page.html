@@ -1,0 +1,123 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Bid Increment Admin</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="admin-wrap">
+    <h1>BidMob Bid Increment Policies</h1>
+    <p class="intro">Only approved admins can view and schedule policy versions.</p>
+    <p class="important">
+      Policy scheduling is currently in preparation mode.
+      Saved versions do NOT control live auction bidding yet.
+    </p>
+
+    <p *ngIf="loading()" role="status">Loading policies...</p>
+    <p *ngIf="error()" class="error" role="alert">{{ error() }}</p>
+    <p *ngIf="success()" class="success" role="status">{{ success() }}</p>
+
+    <ng-container *ngIf="!accessDenied() && policies().length">
+      <section class="panel">
+        <h2>Policy History</h2>
+        <p>Currently effective <strong>stored</strong> version:
+          <strong>{{ effectiveVersion() ?? 'None' }}</strong>
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Version</th><th>Effective from</th><th>Reason</th><th>Tiers</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let policy of policies()">
+                <td>
+                  v{{ policy.version }}
+                  <span *ngIf="policy.version === effectiveVersion()">(current stored)</span>
+                </td>
+                <td>{{ policy.effective_at | date:'medium' }}</td>
+                <td>{{ policy.reason }}</td>
+                <td>{{ policy.tiers.length }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Schedule a new policy</h2>
+        <p>Each price threshold uses the current highest bid amount. The first threshold must be ₹0.</p>
+        <p>Use ascending thresholds; enter positive increments with up to two decimal places.</p>
+        <div class="actions">
+          <button type="button" (click)="copyLatest()" [disabled]="saving()">
+            Copy latest saved tiers
+          </button>
+          <button type="button" (click)="addTier()"
+                  [disabled]="saving() || draftTiers.length >= 20">
+            Add price tier
+          </button>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Price from (₹)</th><th>Minimum increment (₹)</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let tier of draftTiers; let i = index">
+                <td>
+                  <input type="text" inputmode="decimal"
+                    [attr.aria-label]="'Price threshold ' + (i + 1)"
+                    [(ngModel)]="tier.from" [readOnly]="i === 0"
+                    [disabled]="saving()" placeholder="e.g. 5000.00" />
+                </td>
+                <td>
+                  <input type="text" inputmode="decimal"
+                    [attr.aria-label]="'Increment ' + (i + 1)"
+                    [(ngModel)]="tier.increment" [disabled]="saving()"
+                    placeholder="e.g. 100.00" />
+                </td>
+                <td>
+                  <button type="button" (click)="removeTier(i)"
+                    [disabled]="i === 0 || saving()"
+                    [attr.aria-label]="'Remove tier ' + (i + 1)">
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p *ngIf="!validTiers()" class="error" role="alert">
+          Check tiers: first threshold must be 0, thresholds must increase,
+          and increments must be positive valid amounts.
+        </p>
+
+        <div class="field">
+          <label for="effective-at">Activation date &amp; time (your local timezone)</label>
+          <input id="effective-at" type="datetime-local"
+            [(ngModel)]="effectiveLocal" [disabled]="saving()" />
+          <small>At least 10 minutes in the future and later than the latest scheduled version.</small>
+        </div>
+        <div class="field">
+          <label for="policy-reason">Reason for change (10–500 characters)</label>
+          <textarea id="policy-reason" rows="3" maxlength="500"
+            [(ngModel)]="reason" [disabled]="saving()"
+            placeholder="Explain why these bid increments are being changed"></textarea>
+        </div>
+
+        <ion-button expand="block" type="button" (click)="schedulePolicy()"
+          [disabled]="!canSchedule()">
+          {{ saving() ? 'Scheduling...' : 'Confirm & Schedule Policy' }}
+        </ion-button>
+        <small>Saving a version does not change accepted bids or the currently enforced bid rules.</small>
+      </section>
+    </ng-container>
+
+    <p *ngIf="!loading() && !accessDenied() && !error() && !policies().length">
+      No policy versions found. Apply the Step 40.7 SQL migration first.
+    </p>
+  </main>
+</ion-content>

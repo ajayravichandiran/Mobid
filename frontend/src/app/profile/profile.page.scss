@@ -1,0 +1,188 @@
+
+ion-content {
+  --background: #f5f7fb;
+}
+
+ion-toolbar {
+  --background: #ffffff;
+}
+
+.profile-container {
+  padding: 20px 16px 90px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.profile-card {
+  background: linear-gradient(
+    135deg,
+    #172554,
+    #2563eb
+  );
+
+  border-radius: 22px;
+  padding: 35px 20px;
+  text-align: center;
+  color: white;
+  margin-bottom: 22px;
+
+  h1 {
+    font-size: 25px;
+    font-weight: 800;
+    margin: 14px 0 5px;
+  }
+
+  p {
+    font-size: 13px;
+    color: #dbeafe;
+  }
+}
+
+.avatar {
+  height: 85px;
+  width: 85px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #2563eb;
+  font-size: 30px;
+  font-weight: 800;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin: 0 auto;
+}
+
+.account-badge {
+  display: inline-block;
+  margin-top: 13px;
+  padding: 8px 15px;
+
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.15);
+
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-section {
+  background: white;
+  padding: 20px;
+  border-radius: 18px;
+  margin-bottom: 18px;
+
+  h2 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0 0 20px;
+  }
+}
+
+.info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 13px 0;
+  border-bottom: 1px solid #f3f4f6;
+
+  span {
+    color: #6b7280;
+    font-size: 12px;
+  }
+
+  strong {
+    color: #111827;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .active {
+    color: #16a34a;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+ion-button {
+  --border-radius: 12px;
+  height: 48px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.guest-card {
+  background: white;
+  border-radius: 22px;
+  padding: 40px 25px;
+  text-align: center;
+
+  h1 {
+    font-size: 23px;
+    color: #111827;
+    font-weight: 800;
+  }
+
+  p {
+    color: #6b7280;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 25px;
+  }
+}
+
+.guest-icon {
+  font-size: 65px;
+}
+
+.seller-center-entry {
+  margin: 18px 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+
+  h3 {
+    margin: 0 0 8px;
+    color: #1e40af;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  p {
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  button {
+    margin-top: 12px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 10px;
+    background: #2563eb;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.profile-orders-entry {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 16px;
+  padding: 17px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}

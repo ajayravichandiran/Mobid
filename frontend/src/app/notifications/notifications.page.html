@@ -1,0 +1,79 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1"> </ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Notifications</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="notification-container">
+    <div class="page-heading">
+      <span>STAY UPDATED</span>
+      <h1>Notifications 🔔</h1>
+      <p>Your latest auction activity.</p>
+    </div>
+
+    <div *ngIf="!user()" class="empty-card">
+      <h2>Login Required</h2>
+      <p>Sign in to view your notifications.</p>
+      <ion-button expand="block" (click)="login()"> Login </ion-button>
+    </div>
+
+    <ng-container *ngIf="user()">
+      <div class="notification-summary">
+        <div>
+          <span>Unread Notifications</span>
+          <strong> {{ notifications.unreadCount() }} </strong>
+        </div>
+
+        <button type="button" (click)="refresh()" [disabled]="notifications.loading()">Refresh</button>
+      </div>
+
+      <p class="error" *ngIf="notifications.error()">{{ notifications.error() }}</p>
+
+      <p class="loading" *ngIf="notifications.loading()">Loading notifications...</p>
+
+      <div
+        *ngIf="!notifications.loading() &&
+               notifications.items().length === 0"
+        class="empty-card"
+      >
+        <div class="empty-icon">🔔</div>
+        <h2>All caught up!</h2>
+        <p>Your auction alerts will appear here.</p>
+      </div>
+
+      <div class="notification-list">
+        <button
+          type="button"
+          class="notification-card"
+          *ngFor="let item of notifications.items()"
+          [class.unread]="!item.is_read"
+          (click)="openNotification(item)"
+        >
+          <div class="notification-icon" [class.win]="item.type === 'won'">
+            {{ item.type === 'won' ? '🏆' : item.type === 'outbid' ? '🔨' : item.type === 'shipped' ? '🚚' : item.type
+            === 'delivered' ? '📦' : '⏰' }}
+          </div>
+
+          <div class="notification-info">
+            <div class="notification-heading">
+              <strong>{{ item.title }}</strong>
+
+              <span class="unread-dot" *ngIf="!item.is_read"> </span>
+            </div>
+
+            <p>{{ item.message }}</p>
+
+            <small> {{ item.created_at | date:'medium' }} </small>
+
+            <span class="status-label" *ngIf="!item.is_read"> New notification </span>
+          </div>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>

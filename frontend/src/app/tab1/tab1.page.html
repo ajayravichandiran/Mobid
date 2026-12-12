@@ -1,0 +1,206 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>
+      <span class="brand">Bid<span>Mob</span></span>
+    </ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button aria-label="Open notifications" (click)="openNotifications()">
+        <ion-icon slot="icon-only" name="notifications-outline"> </ion-icon>
+
+        <ion-badge *ngIf="notifications.unreadCount() > 0" color="danger" class="notification-count">
+          {{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}
+        </ion-badge>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="home-container">
+    <div class="welcome">
+      <p>WELCOME TO BIDMOB</p>
+      <h1>Discover. Bid. Win.</h1>
+      <span>Find amazing deals through live auctions.</span>
+    </div>
+
+    <div class="search-area">
+      <ion-searchbar
+        placeholder="Search products..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="searchChanged()"
+        (ionFocus)="openSuggestions()"
+      >
+      </ion-searchbar>
+
+      <div class="search-suggestions" *ngIf="showSuggestions()" aria-label="Matching live auctions">
+        <div class="suggestions-header">
+          <strong>Matching Auctions</strong>
+
+          <button type="button" (click)="hideSuggestions()">Close</button>
+        </div>
+
+        <a
+          class="suggestion-item"
+          *ngFor="let auction of suggestions()"
+          [routerLink]="['/tabs/tab1/auction', auction.id]"
+          (click)="hideSuggestions()"
+        >
+          <span>{{ auction.name }}</span>
+
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-banner">
+      <span class="banner-label">THE BIDMOB EXPERIENCE</span>
+      <h2>Great deals start with a bid.</h2>
+      <p>Explore products and compete for the best price.</p>
+      <span class="banner-icon">🏆</span>
+    </div>
+
+    <section *ngIf="recent.view().ids.length > 0" aria-label="Recently viewed auctions">
+      <div class="section-heading">
+        <h2>Recently viewed</h2>
+        <button type="button" (click)="recent.clear()">Clear history</button>
+      </div>
+      <p class="empty-message" *ngIf="recent.view().loading" role="status">Loading recently viewed auctions...</p>
+      <p class="empty-message" *ngIf="recent.view().error" role="alert">
+        Some recently viewed auctions could not be loaded.
+        <button type="button" (click)="recent.refresh()">Retry</button>
+      </p>
+      <div class="product-grid" *ngIf="recent.view().items.length">
+        <a class="product-card" *ngFor="let item of recent.view().items" [routerLink]="['/tabs/tab1/auction', item.id]">
+          <div class="product-image">
+            <img
+              *ngIf="recentImage(item.image_url)"
+              class="product-photo"
+              [src]="recentImage(item.image_url)"
+              [alt]="item.title"
+            />
+          </div>
+          <div class="product-info">
+            <span class="category-name">{{ item.category }}</span>
+            <h3>{{ item.title }}</h3>
+            <strong>{{ +(item.current_bid ?? item.starting_price) | number:'1.0-0' }}</strong>
+            <div class="product-footer">
+              <span>{{ recentStatus(item.status, item.end_at) }}</span><span>{{ item.bid_count }} bids</span>
+            </div>
+          </div>
+        </a>
+      </div>
+      <p class="empty-message" *ngIf="!recent.view().loading && !recent.view().error && !recent.view().items.length">
+        No recently viewed auctions are currently available.
+      </p>
+    </section>
+
+    <section class="browse-categories" aria-labelledby="browse-categories-title">
+      <div class="section-heading">
+        <h2 id="browse-categories-title">Browse Categories</h2>
+        <span>{{ categories().length }} categories</span>
+      </div>
+
+      <p class="category-description">Choose a category to explore its live auctions.</p>
+      <p class="empty-message" *ngIf="categoryError()" role="alert">
+        {{ categoryError() }}
+        <button type="button" (click)="loadCategories()">Retry</button>
+      </p>
+
+      <div class="category-grid">
+        <button
+          type="button"
+          class="category-tile"
+          [class.active]="selectedCategory === ''"
+          [attr.aria-pressed]="selectedCategory === ''"
+          (click)="selectCategory('')"
+        >
+          <span class="category-monogram" aria-hidden="true">★</span>
+          <span class="category-tile-name">All categories</span>
+        </button>
+
+        <button
+          type="button"
+          class="category-tile"
+          *ngFor="let category of categories()"
+          [class.active]="selectedCategory === category.id"
+          [attr.aria-pressed]="selectedCategory === category.id"
+          (click)="selectCategory(category.id)"
+        >
+          <span class="category-monogram" aria-hidden="true">{{ category.name.charAt(0).toUpperCase() }}</span>
+          <span class="category-tile-name">{{ category.name }}</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="filters">
+      <label
+        >Minimum price <input type="number" min="0" step="0.01" [(ngModel)]="minPrice" (change)="filtersChanged()"
+      /></label>
+      <label
+        >Maximum price <input type="number" min="0" step="0.01" [(ngModel)]="maxPrice" (change)="filtersChanged()"
+      /></label>
+      <label
+        >Sort
+        <select [(ngModel)]="sort" (change)="filtersChanged()">
+          <option value="ending_soon">Ending soon</option>
+          <option value="newest">Newest</option>
+          <option value="lowest_price">Lowest price</option>
+          <option value="highest_price">Highest price</option>
+        </select></label
+      >
+    </div>
+    <div class="section-heading" #auctionResults>
+      <h2>{{ selectedCategory ? selectedCategoryName : 'Live Auctions' }}</h2>
+      <span>{{ total }} {{ total === 1 ? 'auction' : 'auctions' }}</span>
+    </div>
+    <div class="category-filter-summary" *ngIf="selectedCategory">
+      <span>Showing live auctions in <strong>{{ selectedCategoryName }}</strong></span>
+      <button type="button" (click)="selectCategory('')">Clear category</button>
+    </div>
+    <p class="empty-message" *ngIf="loading()" role="status">Loading live auctions...</p>
+    <div class="empty-message" *ngIf="error()" role="alert">
+      {{ error() }} <button type="button" (click)="retry()">Retry</button>
+    </div>
+    <div class="product-grid" *ngIf="!loading() && !error()">
+      <a class="product-card" *ngFor="let product of products()" [routerLink]="['/tabs/tab1/auction', product.id]">
+        <div class="product-image" [ngClass]="product.color">
+          <span class="live-badge" *ngIf="product.endsAt > now()"> ● LIVE </span>
+
+          <img
+            *ngIf="product.image; else emojiImage"
+            class="product-photo"
+            [src]="product.image"
+            [alt]="product.name"
+          />
+
+          <ng-template #emojiImage>
+            <span class="product-emoji"> {{ product.emoji }} </span>
+          </ng-template>
+        </div>
+
+        <div class="product-info">
+          <span class="category-name"> {{ product.category }} </span>
+
+          <h3>{{ product.name }}</h3>
+
+          <p class="bid-label">Current Bid</p>
+          <strong> ₹{{ product.price | number:'1.0-0' }} </strong>
+
+          <div class="product-footer">
+            <span>⏱ {{ timeLeft(product.endsAt) }}</span>
+            <span>{{ product.bids }} bids</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <p class="empty-message" *ngIf="!loading() && !error() && products().length === 0">
+      No live auctions match your current filters.
+    </p>
+    <div class="pagination" *ngIf="!loading() && !error() && totalPages > 1">
+      <button type="button" [disabled]="page <= 1" (click)="changePage(page - 1)">Previous</button>
+      <span>Page {{ page }} of {{ totalPages }}</span>
+      <button type="button" [disabled]="page >= totalPages" (click)="changePage(page + 1)">Next</button>
+    </div>
+  </div>
+</ion-content>

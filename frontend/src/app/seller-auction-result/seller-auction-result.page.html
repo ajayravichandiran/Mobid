@@ -1,0 +1,150 @@
+
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/seller-dashboard">
+      </ion-back-button>
+    </ion-buttons>
+    <ion-title>Auction Results</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="result-page">
+
+    <div class="page-heading">
+      <span>SELLER CENTER</span>
+      <h1>Auction Results 🏆</h1>
+      <p>Review the outcome of your listing.</p>
+    </div>
+
+    <p *ngIf="loading()" class="info-message">
+      Loading auction results...
+    </p>
+
+    <div *ngIf="error()" class="error-card">
+      <p>{{ error() }}</p>
+      <ion-button (click)="loadResult()">
+        Retry
+      </ion-button>
+    </div>
+
+    <ng-container *ngIf="result() as auction">
+
+      <div class="product-card">
+        <div class="product-heading">
+          <h2>{{ auction.product_title }}</h2>
+
+          <span
+            class="status"
+            [class.ended]="auction.isEnded">
+            {{ auction.isEnded ? 'Ended' : 'In Progress' }}
+          </span>
+        </div>
+
+        <p>
+          Auction ID: {{ auction.auction_id }}
+        </p>
+      </div>
+
+      <div class="winner-card" *ngIf="auction.isEnded && auction.hasWinner">
+        <div class="trophy">🏆</div>
+        <span>WINNING BID</span>
+
+        <h1>
+          ₹{{ auction.winning_amount | number:'1.2-2' }}
+        </h1>
+
+        <p>Congratulations to the winning bidder!</p>
+      </div>
+
+      <div class="empty-card"
+           *ngIf="auction.isEnded && !auction.hasWinner">
+        <div class="trophy">📦</div>
+        <h2>No Winning Bid</h2>
+        <p>This auction ended without a winner.</p>
+      </div>
+
+      <div class="empty-card"
+           *ngIf="!auction.isEnded">
+        <div class="trophy">⏳</div>
+        <h2>Auction Not Finished</h2>
+        <p>The final winner has not been determined yet.</p>
+      </div>
+
+      <div class="section-heading">
+        <h2>Auction Summary</h2>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <span>Starting Price</span>
+          <strong>
+            ₹{{ auction.starting_price | number:'1.2-2' }}
+          </strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Total Bids</span>
+          <strong>{{ auction.total_bids }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Final / Current Bid</span>
+          <strong>
+            ₹{{ (auction.current_bid ??
+                 auction.starting_price) | number:'1.2-2' }}
+          </strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Status</span>
+          <strong>
+            {{ auction.isEnded ? 'Completed' : 'In Progress' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="winner-details"
+           *ngIf="auction.isEnded && auction.hasWinner">
+        <h2>Winning Bidder</h2>
+
+        <div class="detail-row">
+          <span>Name</span>
+          <strong>{{ auction.winner_name || 'Not available' }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Winning Amount</span>
+          <strong>
+            ₹{{ auction.winning_amount | number:'1.2-2' }}
+          </strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Closed At</span>
+          <strong>
+            {{ auction.closed_at | date:'medium' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="winner-details">
+        <h2>Auction Timeline</h2>
+
+        <div class="detail-row">
+          <span>Scheduled End</span>
+          <strong>{{ auction.end_at | date:'medium' }}</strong>
+        </div>
+      </div>
+
+      <ion-button
+        expand="block"
+        (click)="openAuction()">
+        View Auction Details
+      </ion-button>
+
+    </ng-container>
+
+  </div>
+</ion-content>

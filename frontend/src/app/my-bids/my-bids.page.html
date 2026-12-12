@@ -1,0 +1,166 @@
+
+<ion-header>
+  <ion-toolbar>
+    <ion-title>My Bids</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+
+  <div class="bids-container">
+
+    <div class="page-heading">
+      <span>MY AUCTION ACTIVITY</span>
+      <h1>My Bids</h1>
+      <p>Track every auction you've participated in.</p>
+    </div>
+
+    <div class="guest-card" *ngIf="!loggedIn()">
+      <div class="empty-icon">🔐</div>
+      <h2>Login Required</h2>
+      <p>Sign in to view your bidding activity.</p>
+
+      <ion-button expand="block" (click)="login()">
+        Login to BidMob
+      </ion-button>
+    </div>
+
+    <ng-container *ngIf="loggedIn()">
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <span>Active</span>
+          <strong>{{ countFor('active') }}</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Won</span>
+          <strong>{{ countFor('won') }}</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Lost</span>
+          <strong>{{ countFor('lost') }}</strong>
+        </div>
+
+      </div>
+
+      <div class="filter-tabs">
+        <button
+          *ngFor="let filter of filters"
+          [class.selected]="selectedFilter() === filter.value"
+          [attr.aria-pressed]="selectedFilter() === filter.value"
+          (click)="changeFilter(filter.value)">
+          {{ filter.label }}
+        </button>
+      </div>
+
+      <div class="refresh-row">
+        <span>{{ filteredBids().length }} auctions</span>
+
+        <button (click)="loadBids()" [disabled]="loading()">
+          {{ loading() ? 'Loading...' : '↻ Refresh' }}
+        </button>
+      </div>
+
+      <p class="message" *ngIf="error()">
+        {{ error() }}
+      </p>
+
+      <p class="message" *ngIf="loading()">
+        Loading your auctions...
+      </p>
+
+      <div
+        class="empty-card"
+        *ngIf="!loading() && !error() &&
+               filteredBids().length === 0">
+
+        <div class="empty-icon">🔨</div>
+        <h3>No auctions found</h3>
+        <p>
+          Your bidding activity will appear here.
+        </p>
+
+      </div>
+
+      <div
+        class="bid-card"
+        *ngFor="let item of filteredBids()">
+
+        <div class="product-row">
+
+          <div class="product-photo">
+            <img
+              *ngIf="imageUrl(item.image_url) as image; else noPhoto"
+              [src]="image"
+              [alt]="item.title" />
+
+            <ng-template #noPhoto>
+              📦
+            </ng-template>
+          </div>
+
+          <div class="product-details">
+            <span class="category">
+              {{ item.category }}
+            </span>
+
+            <h3>{{ item.title }}</h3>
+
+            <span
+              class="status"
+              [ngClass]="item.bid_status">
+
+              {{ statusLabel(item.bid_status) }}
+
+            </span>
+          </div>
+
+        </div>
+
+        <div class="bid-prices">
+
+          <div>
+            <span>My Highest Bid</span>
+            <strong>
+              ₹{{ +item.my_highest_bid | number:'1.0-2' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Current Bid</span>
+            <strong>
+              ₹{{ +(item.current_bid ?? item.starting_price) | number:'1.0-2' }}
+            </strong>
+          </div>
+
+        </div>
+
+        <div
+          class="winning-info"
+          *ngIf="item.bid_status === 'won'">
+
+          🏆 Winning Amount:
+          ₹{{ +item.winning_amount! | number:'1.0-2' }}
+
+        </div>
+
+        <div class="card-footer">
+          <span>
+            Ends: {{ item.end_at | date:'medium' }}
+          </span>
+
+          <button (click)="openAuction(item.auction_id)">
+            View Auction →
+          </button>
+        </div>
+
+      </div>
+
+    </ng-container>
+
+  </div>
+
+</ion-content>

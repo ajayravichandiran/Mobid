@@ -1,0 +1,168 @@
+
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button
+        defaultHref="/tabs/tab1">
+      </ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Seller Storefront</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- LOADING -->
+  <div class="center-state" *ngIf="loading()">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Loading seller storefront...</p>
+  </div>
+
+  <!-- ERROR -->
+  <div
+    class="center-state"
+    *ngIf="!loading() && errorMessage()">
+
+    <h2>Unable to load seller</h2>
+
+    <p>{{ errorMessage() }}</p>
+
+  </div>
+
+  <!-- STOREFRONT -->
+  <ng-container *ngIf="storefront() as shop">
+
+    <!-- SELLER PROFILE -->
+    <ion-card class="profile-card">
+      <ion-card-content>
+
+        <div class="avatar">
+          {{ shop.seller.name.charAt(0).toUpperCase() }}
+        </div>
+
+        <h1>{{ shop.seller.name }}</h1>
+
+        <p class="muted">
+          BidMob member since
+          {{ shop.seller.member_since | date:'MMM yyyy' }}
+        </p>
+
+        <div class="rating-box">
+
+          <div class="rating-number">
+            ⭐
+            {{
+              shop.seller.average_rating |
+              number:'1.1-1'
+            }}
+          </div>
+
+          <p>
+            {{
+              shop.seller.total_reviews
+            }} verified-order review(s)
+          </p>
+
+          <p class="muted"
+             *ngIf="shop.seller.total_reviews === 0">
+            Not rated yet
+          </p>
+
+        </div>
+
+      </ion-card-content>
+    </ion-card>
+
+    <!-- LIVE AUCTIONS -->
+    <div class="section-heading">
+      <h2>🔨 Active Auctions</h2>
+
+      <ion-badge color="primary">
+        {{ shop.active_listings.length }}
+      </ion-badge>
+    </div>
+
+    <div
+      class="empty-state"
+      *ngIf="shop.active_listings.length === 0">
+
+      <p>
+        This seller has no live auctions right now.
+      </p>
+
+    </div>
+
+    <ion-card
+      class="listing-card"
+      *ngFor="let item of shop.active_listings">
+
+      <ion-card-header>
+
+        <ion-card-title>
+          {{ item.product_title }}
+        </ion-card-title>
+
+        <ion-card-subtitle>
+          Ends:
+          {{ item.end_at | date:'medium' }}
+        </ion-card-subtitle>
+
+      </ion-card-header>
+
+      <ion-card-content>
+
+        <ion-badge color="success">
+          Live Auction
+        </ion-badge>
+
+        <ion-button
+          expand="block"
+          class="auction-button"
+          (click)="viewAuction(item.auction_id)">
+
+          View Auction
+
+        </ion-button>
+
+      </ion-card-content>
+    </ion-card>
+
+    <!-- SELLER REVIEWS -->
+    <div class="section-heading">
+      <h2>⭐ Recent Reviews</h2>
+    </div>
+
+    <div
+      class="empty-state"
+      *ngIf="shop.recent_reviews.length === 0">
+
+      <p>No seller reviews yet.</p>
+
+    </div>
+
+    <ion-card
+      class="review-card"
+      *ngFor="let review of shop.recent_reviews">
+
+      <ion-card-content>
+
+        <strong>
+          ⭐ {{ review.rating }}/5
+        </strong>
+
+        <p *ngIf="review.comment">
+          {{ review.comment }}
+        </p>
+
+        <small>
+          {{ review.created_at | date:'mediumDate' }}
+        </small>
+
+      </ion-card-content>
+
+    </ion-card>
+
+  </ng-container>
+
+</ion-content>

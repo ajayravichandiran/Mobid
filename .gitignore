@@ -1,0 +1,34 @@
+﻿node_modules/
+**/node_modules/
+**/dist/
+**/www/
+**/.angular/
+**/.ionic/
+**/.capacitor/
+**/coverage/
+
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+*.dump
+*.sql.gz
+*.backup
+
+uploads/*
+**/uploads/*
+!uploads/.gitkeep
+!**/uploads/.gitkeep
+
+.DS_Store
+Thumbs.db
+
+# Local QA database and logs
+qa-postgres/
+*.log
+
+# Local source archive
+BidMob-code-review.zip

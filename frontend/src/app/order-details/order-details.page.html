@@ -1,0 +1,339 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/orders"> </ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Order Details</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="order-page">
+    <div class="page-heading">
+      <span>BIDMOB TRANSACTIONS</span>
+      <h1>Order Details 📦</h1>
+      <p>Track your auction order.</p>
+    </div>
+
+    <p *ngIf="loading()" class="feedback">Loading order details...</p>
+
+    <div *ngIf="error()" class="error-card">
+      <p>{{ error() }}</p>
+
+      <ion-button (click)="loadOrder()"> Retry </ion-button>
+    </div>
+
+    <ng-container *ngIf="order() as item">
+      <div class="product-card">
+        <div class="top-row">
+          <h2>{{ item.product_title }}</h2>
+
+          <span class="status" [class.cancelled]="item.status === 'cancelled'"> {{ statusLabel(item.status) }} </span>
+        </div>
+
+        <p class="order-id">Order #{{ item.id }}</p>
+
+        <div class="price-box">
+          <span>Winning Amount</span>
+
+          <strong> ₹{{ item.winning_amount | number:'1.2-2' }} </strong>
+        </div>
+      </div>
+
+      <div class="details-card">
+        <h2>Order Progress</h2>
+
+        <div *ngIf="item.status === 'cancelled'" class="cancelled-message">This order has been cancelled.</div>
+
+        <div *ngIf="item.status !== 'cancelled'" class="timeline">
+          <div
+            *ngFor="let step of steps; let i = index"
+            class="timeline-step"
+            [class.completed]="i < currentStep(item.status)"
+            [class.current]="i === currentStep(item.status)"
+          >
+            <div class="step-icon">{{ i < currentStep(item.status) ? '✓' : i + 1 }}</div>
+
+            <div>
+              <strong>{{ step.label }}</strong>
+
+              <p *ngIf="i === currentStep(item.status)">Current order status</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="payment-note" *ngIf="item.status === 'awaiting_payment'">Payment has not been recorded yet.</p>
+      </div>
+
+      <div class="details-card">
+        <h2>Transaction Information</h2>
+
+        <div class="detail-row">
+          <span>Buyer</span>
+          <strong>{{ item.buyer_name }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Seller</span>
+          <strong>{{ item.seller_name }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Order Created</span>
+          <strong> {{ item.created_at | date:'medium' }} </strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Last Updated</span>
+          <strong> {{ item.updated_at | date:'medium' }} </strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Auction Ended</span>
+          <strong> {{ item.auction_ended_at | date:'medium' }} </strong>
+        </div>
+      </div>
+
+      <!-- Test checkout: only the winning buyer can see this -->
+      <ion-button
+        *ngIf="
+    item.status === 'awaiting_payment' &&
+    auth.user()?.id === item.buyer_id
+  "
+        expand="block"
+        color="primary"
+        [disabled]="processingPayment() || checkoutOpen()"
+        (click)="startTestPayment()"
+      >
+        {{ processingPayment() ? 'Preparing Checkout...' : checkoutOpen() ? 'Checkout Open' : '💳 Pay Now (Test Mode)'
+        }}
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" (click)="loadOrder()"> Refresh Payment Status </ion-button>
+
+      <p *ngIf="paymentMessage()" class="payment-feedback" role="status">{{ paymentMessage() }}</p>
+
+      <!-- SELLER: Record shipment only after payment -->
+      <div
+        class="details-card"
+        *ngIf="
+    item.status === 'paid' &&
+    auth.user()?.id === item.seller_id
+  "
+      >
+        <h2>🚚 Record Shipment</h2>
+
+        <p>Enter shipment details only after handing the package to the courier.</p>
+
+        <div class="shipping-field">
+          <label for="carrier">Courier Name</label>
+
+          <input
+            id="carrier"
+            type="text"
+            maxlength="60"
+            placeholder="e.g. India Post"
+            [value]="carrierName()"
+            (input)="carrierName.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="shipping-field">
+          <label for="tracking">Tracking Number</label>
+
+          <input
+            id="tracking"
+            type="text"
+            maxlength="60"
+            placeholder="Enter tracking number"
+            [value]="trackingNumber()"
+            (input)="trackingNumber.set($any($event.target).value)"
+          />
+        </div>
+
+        <ion-button expand="block" [disabled]="recordingShipment()" (click)="recordShipment()">
+          {{ recordingShipment() ? 'Saving Shipment...' : '📦 Mark as Shipped' }}
+        </ion-button>
+      </div>
+
+      <!-- BUYER AND SELLER: Shipment information -->
+      <div
+        class="details-card"
+        *ngIf="
+    (item.status === 'shipped' ||
+     item.status === 'delivered') &&
+    item.tracking_number
+  "
+      >
+        <h2>📦 Shipping Information</h2>
+
+        <div class="detail-row">
+          <span>Courier</span>
+          <strong>{{ item.carrier }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Tracking Number</span>
+          <strong>{{ item.tracking_number }}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Shipped At</span>
+          <strong> {{ item.shipped_at | date:'medium' }} </strong>
+        </div>
+
+        <div class="detail-row" *ngIf="item.delivered_at">
+          <span>Delivered At</span>
+          <strong> {{ item.delivered_at | date:'medium' }} </strong>
+        </div>
+      </div>
+
+      <!-- BUYER: Confirm receipt -->
+      <div
+        class="details-card"
+        *ngIf="
+    item.status === 'shipped' &&
+    auth.user()?.id === item.buyer_id
+  "
+      >
+        <h2>✅ Confirm Delivery</h2>
+
+        <p>Received your package? Confirm delivery after checking the item.</p>
+
+        <ion-button expand="block" color="success" [disabled]="confirmingDelivery()" (click)="confirmDelivery()">
+          {{ confirmingDelivery() ? 'Confirming...' : 'Confirm Item Received' }}
+        </ion-button>
+      </div>
+
+      <!-- Information for a buyer awaiting shipment -->
+      <div
+        class="details-card"
+        *ngIf="
+    item.status === 'paid' &&
+    auth.user()?.id === item.buyer_id
+  "
+      >
+        <h2>⏳ Preparing Shipment</h2>
+        <p>Payment is recorded. Waiting for the seller to provide shipment details.</p>
+      </div>
+
+      <p *ngIf="fulfillmentMessage()" class="fulfillment-feedback" role="status">{{ fulfillmentMessage() }}</p>
+
+      <div class="details-card">
+        <h2>📜 Order Activity History</h2>
+
+        @if (historyLoading()) {
+        <p role="status">Loading order activity...</p>
+        }
+        @if (historyError()) {
+        <div role="alert">
+          <p>{{ historyError() }}</p>
+          <button type="button" (click)="retryHistory()">Retry</button>
+        </div>
+        }
+        @if (!historyLoading() && !historyError() && history().length === 0) {
+        <p>No order activity yet.</p>
+        }
+
+        <div class="history-row" *ngFor="let event of history()">
+          <div class="history-dot"></div>
+
+          <div>
+            <strong> {{ historyLabel(event.event_type) }} </strong>
+
+            <p>{{ event.occurred_at | date:'medium' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SELLER REPUTATION -->
+      <div class="details-card" *ngIf="sellerReputation() as rep">
+        <h2>⭐ Seller Reputation</h2>
+
+        <p *ngIf="rep.total_reviews === 0">This seller has no reviews yet.</p>
+
+        <div *ngIf="rep.total_reviews > 0">
+          <div class="reputation-score">⭐ {{ rep.average_rating | number:'1.1-1' }} / 5</div>
+
+          <p>Based on {{ rep.total_reviews }} verified-order review(s)</p>
+
+          <div class="recent-review" *ngFor="let review of rep.recent_reviews">
+            <strong>⭐ {{ review.rating }} / 5</strong>
+
+            <p *ngIf="review.comment">{{ review.comment }}</p>
+
+            <small> {{ review.created_at | date:'mediumDate' }} </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUYER REVIEW FORM -->
+      <div
+        class="details-card"
+        *ngIf="
+    item.status === 'delivered' &&
+    !item.review_id &&
+    auth.user()?.id === item.buyer_id
+  "
+      >
+        <h2>⭐ Rate Your Seller</h2>
+
+        <p>How was your experience with this seller?</p>
+
+        <label for="seller-rating">Your Rating</label>
+
+        <select
+          id="seller-rating"
+          class="review-input"
+          [value]="reviewRating()"
+          (change)="reviewRating.set(
+      +$any($event.target).value
+    )"
+        >
+          <option value="5">⭐⭐⭐⭐⭐ - Excellent</option>
+          <option value="4">⭐⭐⭐⭐ - Good</option>
+          <option value="3">⭐⭐⭐ - Average</option>
+          <option value="2">⭐⭐ - Poor</option>
+          <option value="1">⭐ - Very Poor</option>
+        </select>
+
+        <label for="seller-review">Your Review</label>
+
+        <textarea
+          id="seller-review"
+          class="review-input"
+          rows="4"
+          maxlength="1000"
+          placeholder="Share your experience..."
+          [value]="reviewComment()"
+          (input)="reviewComment.set(
+      $any($event.target).value
+    )"
+        >
+        </textarea>
+
+        <ion-button expand="block" [disabled]="savingReview()" (click)="submitSellerReview()">
+          {{ savingReview() ? 'Submitting...' : 'Submit Seller Review' }}
+        </ion-button>
+      </div>
+
+      <!-- EXISTING REVIEW -->
+      <div class="details-card" *ngIf="item.review_id">
+        <h2>✅ Seller Review Submitted</h2>
+
+        <p>Your order has a {{ item.seller_review_rating }}/5 star review.</p>
+
+        <p *ngIf="item.seller_review_comment">{{ item.seller_review_comment }}</p>
+      </div>
+
+      <p *ngIf="reviewMessage()" class="fulfillment-feedback" role="status">{{ reviewMessage() }}</p>
+
+      <ion-button expand="block" fill="outline" (click)="viewSellerStorefront(item.seller_id)">
+        🏪 View Seller Storefront
+      </ion-button>
+
+      <ion-button expand="block" (click)="openAuction()"> View Original Auction </ion-button>
+    </ng-container>
+  </div>
+</ion-content>
