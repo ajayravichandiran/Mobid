@@ -32,6 +32,7 @@ interface AuctionCard {
   image: string;
   emoji: string;
   color: string;
+  startsAt: number;
   endsAt: number;
 }
 
@@ -43,7 +44,9 @@ interface AuctionRow {
   current_bid: string | null;
   image_url: string | null;
   bid_count: number;
+  start_at: string;
   end_at: string;
+  status: string;
 }
 
 @Component({
@@ -80,6 +83,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   totalPages = 0;
 
   now = signal(Date.now());
+  statusFilter = signal<'live' | 'upcoming'>('live');
 
   categories = signal<{ id: string; name: string }[]>([]);
   products = signal<AuctionCard[]>([]);
@@ -214,7 +218,7 @@ export class Tab1Page implements OnInit, OnDestroy {
       return;
     }
     this.loading.set(true);
-    let params = new HttpParams().set('page', this.page).set('sort', this.sort);
+    let params = new HttpParams().set('page', this.page).set('sort', this.sort).set('status', this.statusFilter());
     if (this.searchTerm.trim()) params = params.set('search', this.searchTerm.trim());
     if (this.selectedCategory) params = params.set('category', this.selectedCategory);
     if (this.minPrice) params = params.set('minPrice', this.minPrice);
@@ -235,9 +239,11 @@ export class Tab1Page implements OnInit, OnDestroy {
               image: item.image_url?.startsWith('/uploads/') ? `${this.apiUrl}${item.image_url}` : '',
               emoji: '??',
               color: 'uploaded',
+              startsAt: new Date(item.start_at).getTime(),
               endsAt: new Date(item.end_at).getTime(),
             })),
           );
+          
 
           if (this.page === 1 && this.searchTerm.trim().length >= 2) {
             this.suggestions.set(this.products().slice(0, 5));
@@ -278,6 +284,24 @@ export class Tab1Page implements OnInit, OnDestroy {
   recentStatus(status: string, endsAt: string): string {
     const end = new Date(endsAt).getTime();
     return status !== 'live' || end <= this.now() ? 'Ended' : this.timeLeft(end);
+  }
+
+  setStatusFilter(status: 'live' | 'upcoming') {
+    this.statusFilter.set(status);
+    this.page = 1;
+    this.loadAuctions();
+  }
+
+  startsIn(startsAt: number): string {
+    const seconds = Math.max(0, Math.floor((startsAt - this.now()) / 1000));
+
+    if (seconds === 0) return 'Starting now';
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    return `Starts in ${hours}h ${minutes}m ${secs}s`;
   }
 
   timeLeft(endsAt: number): string {

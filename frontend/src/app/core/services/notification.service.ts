@@ -11,7 +11,7 @@ export interface BidMobNotification {
   id: string;
   auction_id: string;
   order_id: string | null;
-  type: 'outbid' | 'won' | 'shipped' | 'delivered'  | 'watch_ending';
+  type: 'outbid' | 'won' | 'paid' | 'shipped' | 'delivered' | 'watch_ending';
   title: string;
   message: string;
   is_read: boolean;
@@ -40,6 +40,7 @@ export class NotificationService {
   readonly unreadCount = signal(0);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly orderUpdated = signal<{ orderId: string; status: string; at: number } | null>(null);
 
   constructor() {
     effect(() => {
@@ -69,6 +70,10 @@ export class NotificationService {
 
     this.socket.on('connect', () => {
       void this.refresh();
+    });
+    this.socket.on('order:updated', (payload: { orderId: string; status: string }) => {
+      if (this.activeUserId !== userId) return;
+      this.orderUpdated.set({ ...payload, at: Date.now() });
     });
 
     this.socket.on(

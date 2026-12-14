@@ -32,7 +32,14 @@ sr.id AS review_id,
 sr.rating AS seller_review_rating,
 sr.comment AS seller_review_comment,
 sr.created_at AS seller_reviewed_at,
-
+osa.full_name AS shipping_full_name,
+    osa.phone AS shipping_phone,
+    osa.address_line1 AS shipping_address_line1,
+    osa.address_line2 AS shipping_address_line2,
+    osa.city AS shipping_city,
+    osa.state AS shipping_state,
+    osa.postal_code AS shipping_postal_code,
+    osa.country AS shipping_country,
     seller.name AS seller_name
   FROM orders o
   JOIN auctions a
@@ -47,6 +54,8 @@ sr.created_at AS seller_reviewed_at,
     ON os.order_id = o.id
   LEFT JOIN seller_reviews sr
   ON sr.order_id = o.id
+  LEFT JOIN order_shipping_addresses osa
+    ON osa.order_id = o.id
 `;
 
 // GET /api/orders/me/purchases
@@ -142,6 +151,92 @@ router.get("/:id", async (req, res) => {
       message: "Could not load order details.",
     });
   }
+});
+// PUT /api/orders/:id/shipping-address
+// Only the buyer can set or update the delivery address before shipment.
+router.put("/:id/shipping-address", async (req, res) => {
+  const { id } = req.params;
+
+  if (!uuidPattern.test(id)) {
+    return res.status(400).json({ success: false, message: "Invalid order ID." });
+  }
+
+  const clean = (v) => (typeof v === "string" ? v.trim() : "");
+  const fullName = clean(req.body?.fullName);
+  const phone = clean(req.body?.phone);
+  const addressLine1 = clean(req.body?.addressLine1);
+  const addressLine2 = clean(req.body?.addressLine2);
+  const city = clean(req.body?.city);
+  const state = clean(req.body?.state);
+  const postalCode = clean(req.body?.postalCode);
+  const country = clean(req.body?.country) || "India";
+
+  if (
+    fullName.length < 2 || fullName.length > 100 ||
+    !/^[0-9+\-\s]{10,15}$/.test(phone) ||
+    addressLine1.length < 5 || addressLine1.length > 200 ||
+    addressLine2.length > 200 ||
+    city.length < 2 || city.length > 80 ||
+    state.length < 2 || state.length > 80 ||
+    !/^[A-Za-z0-9 -]{4,12}$/.test(postalCode) ||
+    country.length < 2 || country.length > 60
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid delivery address and phone number.",
+    });
+  }
+
+  return fulfillmentTransaction(req, res, async (client) => {
+    const orderResult = await client.query(
+      `SELECT id, status
+       FROM orders
+       WHERE id = $1 AND buyer_id = $2
+       FOR UPDATE`,
+      [id, req.userId],
+    );
+
+    if (!orderResult.rows.length) {
+      return fulfillmentError(404, "Order not found.");
+    }
+
+    const order = orderResult.rows[0];
+    if (!["awaiting_payment", "paid"].includes(order.status)) {
+      return fulfillmentError(
+        409,
+        "Shipping address cannot be changed after shipment.",
+      );
+    }
+
+    const saved = await client.query(
+      `INSERT INTO order_shipping_addresses (
+         order_id, full_name, phone, address_line1, address_line2,
+         city, state, postal_code, country
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (order_id) DO UPDATE SET
+         full_name = EXCLUDED.full_name,
+         phone = EXCLUDED.phone,
+         address_line1 = EXCLUDED.address_line1,
+         address_line2 = EXCLUDED.address_line2,
+         city = EXCLUDED.city,
+         state = EXCLUDED.state,
+         postal_code = EXCLUDED.postal_code,
+         country = EXCLUDED.country,
+         updated_at = NOW()
+       RETURNING *`,
+      [id, fullName, phone, addressLine1, addressLine2, city, state, postalCode, country],
+    );
+
+    return {
+      httpStatus: 200,
+      body: {
+        success: true,
+        message: "Shipping address saved.",
+        address: saved.rows[0],
+      },
+    };
+  });
 });
 
 /*
@@ -329,6 +424,18 @@ router.post("/:id/ship", async (req, res) => {
       return fulfillmentError(
         409,
         "Verified payment is required before shipping.",
+      );
+    }
+
+    const addressResult = await client.query(
+      `SELECT order_id FROM order_shipping_addresses WHERE order_id = $1`,
+      [id],
+    );
+
+    if (!addressResult.rows.length) {
+      return fulfillmentError(
+        409,
+        "Buyer must provide a shipping address before shipping.",
       );
     }
 

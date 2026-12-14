@@ -50,19 +50,34 @@ test('auction details select and return winner fields', async () => {
 });
 
 test('reminder worker queries live auctions and emits to the owner room', async () => {
-  let sql;
+  const queries = [];
   let room;
   let emitted;
   let complete;
   const done = new Promise(resolve => { complete = resolve; });
-  pool.query = async query => { sql = query; return { rows: [{ user_id: id }] }; };
-  const stop = startWatchlistReminderWorker({ to(name) { room = name; return { emit(event) { emitted = event; complete(); } }; } });
+  pool.query = async query => {
+    queries.push(query);
+    return { rows: [{ user_id: id }] };
+  };
+  const stop = startWatchlistReminderWorker({
+    to(name) {
+      room = name;
+      return {
+        emit(event) {
+          emitted = event;
+          complete();
+        }
+      };
+    }
+  });
   try {
     await done;
-    assert.match(sql, /a\.status = 'live'/);
+    assert.ok(queries.some(query => /a\.status = 'live'/.test(query)));
     assert.equal(room, `user:${id}`);
     assert.equal(emitted, 'notification:new');
-  } finally { stop(); }
+  } finally {
+    stop();
+  }
 });
 
 after(async () => { await pool.end(); });

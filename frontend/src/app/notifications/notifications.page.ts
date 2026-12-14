@@ -32,7 +32,7 @@ export class NotificationsPage {
   async openNotification(item: BidMobNotification) {
     await this.notifications.markRead(item.id);
 
-    if ((item.type === 'shipped' || item.type === 'delivered') && item.order_id) {
+    if ((item.type === 'paid' || item.type === 'shipped' || item.type === 'delivered') && item.order_id) {
       await this.router.navigateByUrl(`/order-details/${item.order_id}`);
       return;
     }

@@ -57,7 +57,7 @@ test('registration rejects invalid form inputs before database access', async ()
 
 test('watchlist saves live auction for the authenticated user', async () => {
   pool.query = async (sql, values) => {
-    assert.match(sql, /a\.status = 'live'/);
+    assert.match(sql, /a\.status IN \('scheduled', 'live'\)/);
     assert.deepEqual(values, [user, id]);
     return { rows: [{ auction_id: id }] };
   };

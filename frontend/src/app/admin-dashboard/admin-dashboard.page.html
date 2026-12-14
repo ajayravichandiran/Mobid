@@ -1,0 +1,204 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Admin Dashboard</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="loadAll()" [disabled]="loading()">Refresh</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div *ngIf="error()" class="banner error" role="alert">{{ error() }}</div>
+  <div *ngIf="message()" class="banner success" role="status">{{ message() }}</div>
+  <p *ngIf="loading()" class="status-text">Loading admin data...</p>
+
+  <ng-container *ngIf="!accessDenied() && !loading()">
+    <div class="tab-bar">
+      <button
+        type="button"
+        [class.active]="activeTab() === 'overview'"
+        (click)="activeTab.set('overview')"
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        [class.active]="activeTab() === 'verify'"
+        (click)="activeTab.set('verify')"
+      >
+        Verify ({{ pendingProducts().length }})
+      </button>
+      <button
+        type="button"
+        [class.active]="activeTab() === 'auctions'"
+        (click)="activeTab.set('auctions')"
+      >
+        Auctions ({{ auctions().length }})
+      </button>
+      <button
+        type="button"
+        [class.active]="activeTab() === 'orders'"
+        (click)="activeTab.set('orders')"
+      >
+        Orders ({{ orders().length }})
+      </button>
+      
+    </div>
+
+    <!-- VERIFY PRODUCTS TAB -->
+    <section *ngIf="activeTab() === 'verify'">
+      <p *ngIf="!pendingProducts().length" class="status-text">No products waiting for inspection.</p>
+
+      <div class="item-card" *ngFor="let p of pendingProducts()">
+        <div class="item-header">
+          <strong>{{ p.title }}</strong>
+          <span class="badge" [attr.data-status]="p.status">{{ p.status }}</span>
+        </div>
+
+        <img
+          *ngIf="productImageUrl(p.image_url) as img"
+          [src]="img"
+          [alt]="p.title"
+          style="width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; margin: 8px 0;"
+        />
+
+        <p class="meta">{{ p.category }} · {{ p.condition }} · Duration: {{ p.duration_hours }}h</p>
+        <p class="meta">{{ p.description }}</p>
+        <p class="meta">Seller: {{ p.seller_name }} ({{ p.seller_email }})</p>
+        <p class="meta"><strong>Seller Expected Price: ₹{{ p.expected_price }}</strong></p>
+
+        <div style="display: grid; gap: 8px; margin: 10px 0;">
+          <label style="font-size: 0.85rem; font-weight: 600;">
+            Fair Starting Price (₹)
+            <input
+              type="number"
+              min="1"
+              step="0.01"
+              [(ngModel)]="fairPriceDrafts[p.id]"
+              style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; color: #111827;"
+            />
+          </label>
+
+          <label style="font-size: 0.85rem; font-weight: 600;">
+            Scheduled Start Time
+            <input
+              type="datetime-local"
+              [(ngModel)]="startAtDrafts[p.id]"
+              style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; color: #111827;"
+            />
+          </label>
+
+          <label style="font-size: 0.85rem; font-weight: 600;">
+            Note to Seller (optional)
+            <input
+              type="text"
+              placeholder="e.g. Verified condition; set competitive starting bid"
+              [(ngModel)]="noteDrafts[p.id]"
+              style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; color: #111827;"
+            />
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <ion-button
+            size="small"
+            color="primary"
+            [disabled]="reviewingId() === p.id"
+            (click)="proposeFairPrice(p)"
+          >
+            {{ reviewingId() === p.id ? 'Sending...' : 'Send Fair Price to Seller' }}
+          </ion-button>
+          <ion-button
+            size="small"
+            color="danger"
+            fill="outline"
+            [disabled]="reviewingId() === p.id"
+            (click)="rejectProduct(p)"
+          >
+            Reject
+          </ion-button>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW TAB -->
+    <section *ngIf="activeTab() === 'overview' && overview() as kpi">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="label">Total Users</span>
+          <strong>{{ kpi.total_users }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="label">Live Auctions</span>
+          <strong>{{ kpi.live_auctions }} / {{ kpi.total_auctions }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="label">Awaiting Payment</span>
+          <strong>{{ kpi.awaiting_payment }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="label">Gross Volume</span>
+          <strong>₹{{ kpi.gross_volume }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="label">Paid / Shipped</span>
+          <strong>{{ kpi.paid_orders }} / {{ kpi.shipped_orders }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="label">Delivered Orders</span>
+          <strong>{{ kpi.delivered_orders }}</strong>
+        </div>
+      </div>
+
+      <div class="actions-card">
+        <h3>Platform Settings</h3>
+        <ion-button expand="block" (click)="openBidPolicies()">
+          Manage Bid Increment Policies
+        </ion-button>
+      </div>
+    </section>
+
+    <!-- AUCTIONS TAB -->
+    <section *ngIf="activeTab() === 'auctions'">
+      <p *ngIf="!auctions().length" class="status-text">No auctions found.</p>
+
+      <div class="item-card" *ngFor="let a of auctions()">
+        <div class="item-header">
+          <strong>{{ a.title }}</strong>
+          <span class="badge" [attr.data-status]="a.status">{{ a.status }}</span>
+        </div>
+        <p class="meta">Seller: {{ a.seller_name }} ({{ a.seller_email }})</p>
+        <p class="meta">
+          Bid: ₹{{ a.current_bid ?? a.starting_price }} ({{ a.bid_count }} bids)
+        </p>
+        <ion-button
+          *ngIf="a.status === 'live'"
+          size="small"
+          color="danger"
+          fill="outline"
+          [disabled]="cancelingId() === a.id"
+          (click)="cancelAuction(a)"
+        >
+          {{ cancelingId() === a.id ? 'Canceling...' : 'Force Cancel' }}
+        </ion-button>
+      </div>
+    </section>
+
+    <!-- ORDERS TAB -->
+    <section *ngIf="activeTab() === 'orders'">
+      <p *ngIf="!orders().length" class="status-text">No orders found.</p>
+
+      <div class="item-card" *ngFor="let o of orders()">
+        <div class="item-header">
+          <strong>{{ o.product_title }}</strong>
+          <span class="badge" [attr.data-status]="o.status">{{ o.status }}</span>
+        </div>
+        <p class="meta">Amount: ₹{{ o.winning_amount }}</p>
+        <p class="meta">Buyer: {{ o.buyer_name }} · Seller: {{ o.seller_name }}</p>
+      </div>
+    </section>
+  </ng-container>
+</ion-content>

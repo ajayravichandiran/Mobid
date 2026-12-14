@@ -19,6 +19,8 @@ router.get('/me', async (req, res) => {
          w.saved_at,
          p.title AS product_title,
          a.status,
+         a.start_at,
+         (a.status = 'scheduled' AND a.start_at > NOW()) AS is_upcoming,
          a.end_at,
          (
            a.status = 'live'
@@ -105,7 +107,7 @@ router.post('/:auctionId', async (req, res) => {
        SELECT $1, a.id
        FROM auctions a
        WHERE a.id = $2
-         AND a.status = 'live'
+         AND a.status IN ('scheduled', 'live')
          AND a.end_at > NOW()
        ON CONFLICT (user_id, auction_id) DO NOTHING
        RETURNING auction_id, saved_at`,
@@ -137,7 +139,7 @@ router.post('/:auctionId', async (req, res) => {
 
     return res.status(409).json({
       success: false,
-      message: 'Only active auctions can be saved.'
+      message: 'Only live or upcoming auctions can be saved.'
     });
 
   } catch (error) {

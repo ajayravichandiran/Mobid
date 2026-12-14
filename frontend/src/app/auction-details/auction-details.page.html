@@ -28,6 +28,12 @@
       <h1>{{ item.title }}</h1>
       <p>{{ item.description }}</p>
       <p>Condition: {{ item.condition }}</p>
+      <p>
+        Seller:
+        <button type="button" (click)="viewSellerStorefront(item.seller_id)">
+          {{ item.seller_name }} →
+        </button>
+      </p>
     </div>
 
     <div class="bid-card">
@@ -36,10 +42,11 @@
       <h2>₹{{ currentPrice(item) | number:'1.0-2' }}</h2>
 
       <div class="timer">⏱ {{ timeLeft(item) }}</div>
+      <p *ngIf="isUpcoming(item)">Starts: {{ item.start_at | date:'medium' }}</p>
 
       <p class="socket-state">{{ connected() ? '● Live updates connected' : '● Live updates disconnected' }}</p>
     </div>
-    <app-auction-watch-button></app-auction-watch-button>
+    <app-auction-watch-button [upcoming]="isUpcoming(item)"></app-auction-watch-button>
 
     <div class="bid-section">
       <h3>Place Your Bid</h3>
@@ -119,7 +126,11 @@
         Retry Previous Bid
       </ion-button>
 
-      <p *ngIf="!isOpen(item) && !pendingBid()">This auction is not accepting bids.</p>
+      <p *ngIf="isUpcoming(item)">
+        🕒 Verified &amp; scheduled. Tap the Watch button above to get alerted 15 minutes before and the instant it goes live.
+      </p>
+
+      <p *ngIf="!isOpen(item) && !isUpcoming(item) && !pendingBid()">This auction is not accepting bids.</p>
 
       <p *ngIf="bidMessage()" [class.bid-success]="bidAccepted()" [class.bid-error]="!bidAccepted()" role="status">
         {{ bidMessage() }}

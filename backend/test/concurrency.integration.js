@@ -46,6 +46,17 @@ await db.query(`
   CREATE TABLE payment_attempts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES orders, status text NOT NULL, amount numeric NOT NULL, currency text NOT NULL, provider text NOT NULL, provider_order_id text UNIQUE, provider_payment_id text UNIQUE, verified_at timestamptz, updated_at timestamptz DEFAULT now());
   CREATE TABLE payment_webhook_events (event_id text PRIMARY KEY, event_type text NOT NULL, payment_attempt_id uuid NOT NULL REFERENCES payment_attempts, provider_payment_id text NOT NULL);
   CREATE TABLE order_shipments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL UNIQUE REFERENCES orders, carrier text NOT NULL, tracking_number text NOT NULL, delivered_at timestamptz);
+  CREATE TABLE order_shipping_addresses (
+    order_id uuid PRIMARY KEY REFERENCES orders,
+    full_name text NOT NULL,
+    phone text NOT NULL,
+    address_line1 text NOT NULL,
+    address_line2 text,
+    city text NOT NULL,
+    state text NOT NULL,
+    postal_code text NOT NULL,
+    country text NOT NULL
+  );
   CREATE TABLE order_fulfillment_events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES orders, actor_id uuid NOT NULL REFERENCES users, event_type text NOT NULL);
   CREATE TABLE notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users, auction_id uuid REFERENCES auctions, order_id uuid REFERENCES orders, type text, title text, message text, event_key text UNIQUE, is_read boolean DEFAULT false, created_at timestamptz DEFAULT now());
 `);
@@ -325,6 +336,13 @@ test('closing workers and a late bid create exactly one winner and one order', a
 test('shipping and delivery authorize owners and repeat safely under concurrency', async () => {
   const f = await order();
   assert.equal((await webhook(f)).statusCode, 200);
+  await db.query(
+    `INSERT INTO order_shipping_addresses (
+       order_id, full_name, phone, address_line1, address_line2,
+       city, state, postal_code, country
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [f.id, 'Synthetic Buyer', '9876543210', '12 MG Road', null, 'Bengaluru', 'Karnataka', '560001', 'India']
+  );
   assert.equal((await fulfill(shipHandler, f.id, other)).statusCode, 404);
   assert.equal((await fulfill(shipHandler, f.id, buyer)).statusCode, 404);
   assert.equal((await fulfill(deliverHandler, f.id, other)).statusCode, 404);

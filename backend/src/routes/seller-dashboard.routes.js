@@ -17,82 +17,95 @@ router.get('/dashboard', async (req, res) => {
          p.description,
          p.condition,
          p.status AS product_status,
+         p.expected_price,
+         p.fair_price,
+         p.duration_hours,
+         p.scheduled_start_at,
+         p.admin_note,
+         p.created_at AS product_created_at,
          a.status AS auction_status,
          a.starting_price,
          a.current_bid,
          a.min_increment,
          a.start_at,
          a.end_at,
-         (
+         COALESCE((
            SELECT COUNT(*)::integer
            FROM bids b
            WHERE b.auction_id = a.id
-         ) AS bid_count,
+         ), 0) AS bid_count,
          (
            SELECT pi.image_url
            FROM product_images pi
            WHERE pi.product_id = p.id
+           ORDER BY pi.sort_order, pi.id
            LIMIT 1
          ) AS image_url,
          ar.winning_amount,
          ar.winner_id
        FROM products p
-       JOIN auctions a
-         ON a.product_id = p.id
+       LEFT JOIN LATERAL (
+         SELECT *
+         FROM auctions
+         WHERE product_id = p.id
+         ORDER BY start_at DESC
+         LIMIT 1
+       ) a ON TRUE
        LEFT JOIN auction_results ar
          ON ar.auction_id = a.id
        WHERE p.seller_id = $1
-       ORDER BY a.start_at DESC`,
+       ORDER BY COALESCE(a.start_at, p.created_at) DESC`,
       [req.userId]
     );
 
-    const auctions = result.rows;
-
+    const items = result.rows;
     const now = Date.now();
 
-    const active = auctions.filter(a =>
+    const active = items.filter(a =>
       a.auction_status === 'live' &&
       new Date(a.start_at).getTime() <= now &&
       new Date(a.end_at).getTime() > now
     );
 
-    const scheduled = auctions.filter(a =>
-      a.auction_status === 'live' &&
-      new Date(a.start_at).getTime() > now
+    const scheduled = items.filter(a =>
+      a.auction_status === 'scheduled' ||
+      (a.auction_status === 'live' && new Date(a.start_at).getTime() > now)
     );
 
-    const ended = auctions.filter(a =>
+    const pendingReview = items.filter(a =>
+      ['pending_review', 'price_approval_pending'].includes(a.product_status)
+    );
+
+    const ended = items.filter(a =>
       a.auction_status === 'ended' ||
-      new Date(a.end_at).getTime() <= now
+      (a.end_at && new Date(a.end_at).getTime() <= now)
     );
 
-    const totalBids = auctions.reduce(
-      (sum, a) => sum + Number(a.bid_count),
+    const totalBids = items.reduce(
+      (sum, a) => sum + Number(a.bid_count || 0),
       0
     );
 
     res.json({
       success: true,
       stats: {
-        totalListings: auctions.length,
+        totalListings: items.length,
         activeAuctions: active.length,
         scheduledAuctions: scheduled.length,
+        pendingReview: pendingReview.length,
         endedAuctions: ended.length,
         totalBids
       },
-      data: auctions
+      data: items
     });
-
   } catch (error) {
     console.error('Seller dashboard error:', error);
-
     res.status(500).json({
       success: false,
       message: 'Could not load seller dashboard.'
     });
   }
 });
-
 
 
 router.get('/auctions/:id/result', async (req, res) => {

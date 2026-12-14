@@ -3,7 +3,6 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
     </ion-buttons>
-
     <ion-title>Seller Center</ion-title>
   </ion-toolbar>
 </ion-header>
@@ -13,7 +12,7 @@
     <div class="page-heading">
       <span>MY BIDMOB STORE</span>
       <h1>Seller Dashboard</h1>
-      <p>Track your listings, bids and auction results.</p>
+      <p>Track verification, approve fair starting prices, and monitor bids.</p>
     </div>
 
     <div class="stats-grid">
@@ -23,13 +22,13 @@
       </div>
 
       <div class="stat-card">
-        <span>🔴 Live Auctions</span>
-        <strong>{{ stats().activeAuctions }}</strong>
+        <span>⏳ In Review</span>
+        <strong>{{ stats().pendingReview }}</strong>
       </div>
 
       <div class="stat-card">
-        <span>🏁 Ended Auctions</span>
-        <strong>{{ stats().endedAuctions }}</strong>
+        <span>🔴 Live Auctions</span>
+        <strong>{{ stats().activeAuctions }}</strong>
       </div>
 
       <div class="stat-card">
@@ -44,102 +43,150 @@
 
     <div class="section-heading">
       <h2>My Listings</h2>
-
-      <ion-button size="small" fill="outline" (click)="loadDashboard()"> Refresh </ion-button>
+      <ion-button size="small" fill="outline" (click)="loadDashboard()">Refresh</ion-button>
     </div>
 
     <div class="filter-row">
       <button type="button" [class.selected]="selectedFilter() === 'all'" (click)="setFilter('all')">All</button>
-
-      <button type="button" [class.selected]="selectedFilter() === 'active'" (click)="setFilter('active')">Live</button>
-
-      <button type="button" [class.selected]="selectedFilter() === 'scheduled'" (click)="setFilter('scheduled')">
-        Scheduled
+      <button type="button" [class.selected]="selectedFilter() === 'review'" (click)="setFilter('review')">
+        Review ({{ stats().pendingReview }})
       </button>
-
+      <button type="button" [class.selected]="selectedFilter() === 'scheduled'" (click)="setFilter('scheduled')">
+        Upcoming
+      </button>
+      <button type="button" [class.selected]="selectedFilter() === 'active'" (click)="setFilter('active')">Live</button>
       <button type="button" [class.selected]="selectedFilter() === 'ended'" (click)="setFilter('ended')">Ended</button>
     </div>
 
     <p class="feedback" *ngIf="loading()">Loading your listings...</p>
-
     <p class="error" *ngIf="error()">{{ error() }}</p>
+    <p class="feedback" *ngIf="actionMessage()" style="color: #16a34a; font-weight: 600;">{{ actionMessage() }}</p>
 
     <ng-container *ngIf="!loading()">
       <div class="empty-state" *ngIf="filteredAuctions().length === 0">
-        <h3>No auctions found</h3>
-        <p>There are no auctions in this category yet.</p>
+        <h3>No listings found</h3>
+        <p>There are no products or auctions in this category yet.</p>
       </div>
 
-      <!-- Repeat auction cards -->
-      <ng-container *ngFor="let auction of filteredAuctions()">
-        <!-- Auction card -->
-        <button class="auction-card" type="button" (click)="openAuction(auction)">
+      <ng-container *ngFor="let item of filteredAuctions()">
+        <!-- CARD FOR PRODUCTS NOT YET IN AUCTION (pending_review / price_approval_pending / rejected) -->
+        <div class="auction-card" *ngIf="!item.auction_id">
           <div class="auction-image">
-            <img *ngIf="imageUrl(auction.image_url) as photo" [src]="photo" [alt]="auction.title" />
-
-            <span *ngIf="!auction.image_url"> 📦 </span>
+            <img *ngIf="imageUrl(item.image_url) as photo" [src]="photo" [alt]="item.title" />
+            <span *ngIf="!item.image_url">📦</span>
           </div>
 
           <div class="auction-details">
             <div class="auction-heading">
-              <h3>{{ auction.title }}</h3>
-
-              <span
-                class="status"
-                [class.live]="auctionStatus(auction) === 'Live'"
-                [class.ended]="auctionStatus(auction) === 'Ended'"
-              >
-                {{ auctionStatus(auction) }}
-              </span>
+              <h3>{{ item.title }}</h3>
+              <span class="status">{{ auctionStatus(item) }}</span>
             </div>
 
-            <p class="condition">Condition: {{ auction.condition }}</p>
+            <p class="condition">Condition: {{ item.condition }} · Duration: {{ item.duration_hours }}h</p>
 
             <div class="auction-metrics">
               <div>
-                <small>Current Bid</small>
-                <strong> ₹{{ (auction.current_bid ?? auction.starting_price) | number:'1.2-2' }} </strong>
+                <small>Your Expected Price</small>
+                <strong>₹{{ (item.expected_price ?? 0) | number:'1.2-2' }}</strong>
+              </div>
+
+              <div *ngIf="item.fair_price !== null">
+                <small>Admin Fair Price</small>
+                <strong style="color: #16a34a;">₹{{ item.fair_price | number:'1.2-2' }}</strong>
+              </div>
+            </div>
+
+            <p class="auction-date" *ngIf="item.scheduled_start_at">
+              Proposed Start: {{ item.scheduled_start_at | date:'medium' }}
+            </p>
+            <p class="condition" *ngIf="item.admin_note">Admin Note: {{ item.admin_note }}</p>
+
+            <div *ngIf="item.product_status === 'price_approval_pending'" style="display: flex; gap: 8px; margin-top: 10px;">
+              <ion-button
+                size="small"
+                color="success"
+                [disabled]="processingProductId() === item.product_id"
+                (click)="respondToFairPrice(item, 'approve')"
+              >
+                Approve & Set to Upcoming
+              </ion-button>
+              <ion-button
+                size="small"
+                color="danger"
+                fill="outline"
+                [disabled]="processingProductId() === item.product_id"
+                (click)="respondToFairPrice(item, 'reject')"
+              >
+                Decline
+              </ion-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD FOR PUBLISHED / UPCOMING / LIVE / ENDED AUCTIONS -->
+        <button class="auction-card" type="button" *ngIf="item.auction_id" (click)="openAuction(item)">
+          <div class="auction-image">
+            <img *ngIf="imageUrl(item.image_url) as photo" [src]="photo" [alt]="item.title" />
+            <span *ngIf="!item.image_url">📦</span>
+          </div>
+
+          <div class="auction-details">
+            <div class="auction-heading">
+              <h3>{{ item.title }}</h3>
+              <span
+                class="status"
+                [class.live]="auctionStatus(item) === 'Live'"
+                [class.ended]="auctionStatus(item) === 'Ended'"
+              >
+                {{ auctionStatus(item) }}
+              </span>
+            </div>
+
+            <p class="condition">Condition: {{ item.condition }}</p>
+
+            <div class="auction-metrics">
+              <div>
+                <small>{{ item.auction_status === 'scheduled' ? 'Fair Starting Price' : 'Current Bid' }}</small>
+                <strong>₹{{ (item.current_bid ?? item.starting_price) | number:'1.2-2' }}</strong>
               </div>
 
               <div>
                 <small>Total Bids</small>
-                <strong>{{ auction.bid_count }}</strong>
+                <strong>{{ item.bid_count }}</strong>
               </div>
             </div>
 
             <div
               class="winner"
-              *ngIf="
-                auction.auction_status === 'ended' &&
-                auction.winning_amount !== null
-              "
+              *ngIf="item.auction_status === 'ended' && item.winning_amount !== null"
             >
-              🏆 Winning Bid: ₹{{ auction.winning_amount | number:'1.2-2' }}
+              🏆 Winning Bid: ₹{{ item.winning_amount | number:'1.2-2' }}
             </div>
 
             <p
               class="no-winner"
-              *ngIf="
-                auction.auction_status === 'ended' &&
-                auction.winning_amount === null
-              "
+              *ngIf="item.auction_status === 'ended' && item.winning_amount === null"
             >
               Ended without a winning bid
             </p>
 
-            <p class="auction-date">Ends: {{ auction.end_at | date:'medium' }}</p>
+            <p class="auction-date" *ngIf="item.auction_status === 'scheduled'">
+              Starts: {{ item.start_at | date:'medium' }}
+            </p>
+            <p class="auction-date" *ngIf="item.auction_status !== 'scheduled'">
+              Ends: {{ item.end_at | date:'medium' }}
+            </p>
 
-            <span class="view-link"> View Auction → </span>
+            <span class="view-link">View Auction →</span>
           </div>
         </button>
 
-        <!-- Separate button for completed auctions -->
         <ion-button
-          *ngIf="auction.auction_status === 'ended'"
+          *ngIf="item.auction_id && item.auction_status === 'ended'"
           expand="block"
           fill="outline"
           class="results-button"
-          (click)="openResults(auction)"
+          (click)="openResults(item)"
         >
           🏆 View Auction Results
         </ion-button>

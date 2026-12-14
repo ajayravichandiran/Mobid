@@ -88,7 +88,8 @@
         />
 
         <p class="demo-note">
-          🔒 Minimum bid increments are controlled by BidMob. Sellers cannot change bidding increments.
+          🛡️ An admin will inspect your product, propose a fair starting price, and set the scheduled start time for
+          your approval.
         </p>
 
         <label for="duration">Auction Duration *</label>
@@ -107,12 +108,12 @@
       <p class="error-message" *ngIf="error()">{{ error() }}</p>
 
       <ion-button expand="block" type="submit" [disabled]="listingForm.invalid || !photoPreview() || saving()">
-        {{ saving() ? 'Publishing...' : 'Publish Auction' }}
+        {{ saving() ? 'Submitting...' : 'Submit for Verification' }}
       </ion-button>
     </form>
 
     <div class="my-listings" *ngIf="listings().length">
-      <h2>My Published Listings</h2>
+      <h2>My Listings</h2>
 
       <div class="listing-card" *ngFor="let listing of listings()">
         <img *ngIf="listing.image_url as url" [src]="imageUrl(url)" [alt]="listing.title" />
@@ -124,9 +125,11 @@
 
           <p>{{ listing.category }}</p>
 
-          <span> ₹{{ listing.starting_price | number:'1.0-0' }} </span>
+          <span>
+            ₹{{ (listing.starting_price ?? listing.fair_price ?? listing.expected_price) | number:'1.0-0' }}
+          </span>
 
-          <p>{{ listing.auction_status }}</p>
+          <p>{{ listing.auction_status || listing.status }}</p>
         </div>
       </div>
     </div>

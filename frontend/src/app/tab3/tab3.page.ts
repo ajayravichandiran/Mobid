@@ -11,9 +11,12 @@ interface SellerListing {
   id: string;
   title: string;
   category: string;
-  starting_price: string;
   image_url: string | null;
+  starting_price: string | number | null;
   auction_status: string;
+  status?: string;
+  expected_price?: string | null;
+  fair_price?: string | null;
 }
 
 @Component({

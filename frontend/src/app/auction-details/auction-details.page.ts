@@ -11,6 +11,8 @@ import { FormsModule } from '@angular/forms';
 
 interface Auction {
   id: string;
+  seller_id: string;
+  seller_name: string;
   title: string;
   description: string;
   category: string;
@@ -103,6 +105,10 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
     this.timer = setInterval(() => {
       this.now.set(Date.now());
     }, 1000);
+  }
+
+  viewSellerStorefront(sellerId: string) {
+    void this.router.navigateByUrl(`/seller/${sellerId}`);
   }
 
   ionViewWillEnter() {
@@ -241,8 +247,9 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
           bid_count: update.bidCount,
         };
       });
-
+      
       void this.loadBidHistory();
+      void this.loadBidRule();
     });
 
     socket.on(
@@ -272,13 +279,27 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
       },
     );
 
-    socket.on('notification:new', (notification: { auction_id: string; type: 'outbid' | 'won'; message: string }) => {
-      if (notification.auction_id !== id) return;
+    socket.on('auction:started', (update: { auctionId: string }) => {
+      if (update.auctionId !== id) return;
 
-      this.bidAccepted.set(notification.type === 'won');
-
-      this.bidMessage.set(`🔔 ${notification.message}`);
+      void this.loadAuction();
+      void this.loadBidRule();
     });
+
+    socket.on(
+      'notification:new',
+      (notification: {
+        auction_id: string;
+        type: 'outbid' | 'won' | 'watch_starting' | 'watch_live';
+        message: string;
+      }) => {
+        if (notification.auction_id !== id) return;
+
+        this.bidAccepted.set(notification.type === 'won' || notification.type === 'watch_live');
+
+        this.bidMessage.set(`🔔 ${notification.message}`);
+      },
+    );
 
     socket.connect();
   }
@@ -392,6 +413,10 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
     return !this.bidding() && this.pendingBid()?.auctionId === item.id;
   }
 
+  isUpcoming(item: Auction): boolean {
+    return item.status === 'scheduled' && this.now() < new Date(item.start_at).getTime();
+  }
+
   isOpen(item: Auction): boolean {
     return (
       item.status === 'live' &&
@@ -401,6 +426,15 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
   }
 
   timeLeft(item: Auction): string {
+    if (this.isUpcoming(item)) {
+      const startSeconds = Math.max(0, Math.floor((new Date(item.start_at).getTime() - this.now()) / 1000));
+      const h = Math.floor(startSeconds / 3600);
+      const m = Math.floor((startSeconds % 3600) / 60);
+      const s = startSeconds % 60;
+
+      return `Starts in ${h}h ${m}m ${s}s`;
+    }
+
     const seconds = Math.max(0, Math.floor((new Date(item.end_at).getTime() - this.now()) / 1000));
 
     if (seconds === 0) return 'Ended';

@@ -1,0 +1,123 @@
+.banner {
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+
+  &.error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  &.success {
+    background: #dcfce7;
+    color: #166534;
+  }
+}
+
+.status-text {
+  color: #6b7280;
+  text-align: center;
+  margin: 24px 0;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  button {
+    flex: 1;
+    padding: 10px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #111827;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+  }
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-card {
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .label {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+
+  strong {
+    font-size: 1.25rem;
+    color: #111827;
+  }
+}
+
+.actions-card,
+.item-card {
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  margin-bottom: 12px;
+}
+
+.item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.meta {
+  margin: 4px 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  text-transform: uppercase;
+  font-weight: 600;
+
+  &[data-status='live'],
+  &[data-status='paid'],
+  &[data-status='delivered'] {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &[data-status='awaiting_payment'] {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &[data-status='cancelled'] {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}

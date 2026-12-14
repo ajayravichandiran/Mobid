@@ -1,8 +1,8 @@
-
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
+  Input,
   OnInit,
   inject,
   signal
@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonButton } from '@ionic/angular';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-auction-watch-button',
@@ -26,8 +27,8 @@ import { firstValueFrom } from 'rxjs';
         busy()
           ? 'Updating...'
           : saved()
-            ? '❤️ Saved to Watchlist'
-            : '🤍 Save Auction'
+            ? (upcoming ? '🔔 Live Alert Set' : '❤️ Saved to Watchlist')
+            : (upcoming ? '🔔 Notify Me When Live' : '🔍 Save Auction')
       }}
     </ion-button>
 
@@ -35,12 +36,14 @@ import { firstValueFrom } from 'rxjs';
   `
 })
 export class AuctionWatchButtonComponent implements OnInit {
+  @Input() upcoming = false;
+
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly apiUrl = 'http://localhost:5000';
+  private readonly apiUrl = environment.apiUrl;
 
   readonly auctionId = signal<string | null>(null);
   readonly saved = signal(false);
@@ -90,7 +93,6 @@ export class AuctionWatchButtonComponent implements OnInit {
       if (this.auctionId() === id) {
         this.saved.set(result.saved);
       }
-
     } catch (error) {
       console.error('Watch status error:', error);
     }
@@ -115,28 +117,29 @@ export class AuctionWatchButtonComponent implements OnInit {
 
       const result = await firstValueFrom(
         this.saved()
-          ? this.http.delete<{ saved: boolean }>(
-              url, { headers }
-            )
-          : this.http.post<{ saved: boolean }>(
-              url, {}, { headers }
-            )
+          ? this.http.delete<{ saved: boolean }>(url, { headers })
+          : this.http.post<{ saved: boolean }>(url, {}, { headers })
       );
 
       this.saved.set(result.saved);
 
-      this.message.set(
-        result.saved
-          ? 'Auction saved successfully!'
-          : 'Auction removed from watchlist.'
-      );
-
+      if (result.saved) {
+        this.message.set(
+          this.upcoming
+            ? 'Alert set! You will be notified 15 minutes before and when this auction goes live.'
+            : 'Auction saved successfully!'
+        );
+      } else {
+        this.message.set(
+          this.upcoming
+            ? 'Go-live alert removed.'
+            : 'Auction removed from watchlist.'
+        );
+      }
     } catch (error: any) {
       this.message.set(
-        error?.error?.message ??
-          'Could not update watchlist.'
+        error?.error?.message ?? 'Could not update watchlist.'
       );
-
     } finally {
       this.busy.set(false);
     }

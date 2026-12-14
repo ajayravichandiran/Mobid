@@ -114,6 +114,58 @@
 
       <p *ngIf="paymentMessage()" class="payment-feedback" role="status">{{ paymentMessage() }}</p>
 
+      <!-- SAVED DELIVERY ADDRESS (visible to both buyer and seller) -->
+      <div class="details-card" *ngIf="item.shipping_address_line1">
+        <h2>📍 Delivery Address</h2>
+        <p><strong>{{ item.shipping_full_name }}</strong> ({{ item.shipping_phone }})</p>
+        <p>
+          {{ item.shipping_address_line1 }}<span *ngIf="item.shipping_address_line2">, {{ item.shipping_address_line2 }}</span>
+        </p>
+        <p>{{ item.shipping_city }}, {{ item.shipping_state }} - {{ item.shipping_postal_code }}, {{ item.shipping_country }}</p>
+      </div>
+
+      <!-- BUYER: Add or update delivery address before shipment -->
+      <div
+        class="details-card"
+        *ngIf="(item.status === 'awaiting_payment' || item.status === 'paid') && auth.user()?.id === item.buyer_id"
+      >
+        <h2>{{ item.shipping_address_line1 ? '✏️ Update Delivery Address' : '📍 Add Delivery Address' }}</h2>
+
+        <div class="shipping-field">
+          <label for="ship-name">Full Name</label>
+          <input id="ship-name" type="text" maxlength="100" [value]="shippingFullName()" (input)="shippingFullName.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-phone">Phone Number</label>
+          <input id="ship-phone" type="tel" maxlength="15" [value]="shippingPhone()" (input)="shippingPhone.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-line1">Address Line 1</label>
+          <input id="ship-line1" type="text" maxlength="200" [value]="shippingLine1()" (input)="shippingLine1.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-line2">Address Line 2 (Optional)</label>
+          <input id="ship-line2" type="text" maxlength="200" [value]="shippingLine2()" (input)="shippingLine2.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-city">City</label>
+          <input id="ship-city" type="text" maxlength="80" [value]="shippingCity()" (input)="shippingCity.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-state">State</label>
+          <input id="ship-state" type="text" maxlength="80" [value]="shippingState()" (input)="shippingState.set($any($event.target).value)" />
+        </div>
+        <div class="shipping-field">
+          <label for="ship-pin">PIN / Postal Code</label>
+          <input id="ship-pin" type="text" maxlength="12" [value]="shippingPostalCode()" (input)="shippingPostalCode.set($any($event.target).value)" />
+        </div>
+
+        <ion-button expand="block" [disabled]="savingAddress()" (click)="saveShippingAddress()">
+          {{ savingAddress() ? 'Saving Address...' : 'Save Delivery Address' }}
+        </ion-button>
+
+        <p *ngIf="addressMessage()" class="fulfillment-feedback" role="status">{{ addressMessage() }}</p>
+      </div>
       <!-- SELLER: Record shipment only after payment -->
       <div
         class="details-card"
@@ -152,7 +204,11 @@
           />
         </div>
 
-        <ion-button expand="block" [disabled]="recordingShipment()" (click)="recordShipment()">
+        <p *ngIf="!item.shipping_address_line1" class="payment-note">
+          Waiting for the buyer to add a delivery address before you can ship.
+        </p>
+
+        <ion-button expand="block" [disabled]="recordingShipment() || !item.shipping_address_line1" (click)="recordShipment()">
           {{ recordingShipment() ? 'Saving Shipment...' : '📦 Mark as Shipped' }}
         </ion-button>
       </div>

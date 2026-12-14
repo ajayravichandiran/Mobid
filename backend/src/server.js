@@ -23,6 +23,7 @@ import {
   startWatchlistReminderWorker
 } from './jobs/watchlist-reminders.js';
 import bidPolicyAdminRoutes from "./routes/bid-policy-admin.routes.js";
+import adminRoutes from './routes/admin.routes.js';
 
 const app = express();
 
@@ -147,6 +148,7 @@ app.use(
   "/api/admin/bid-increment-policies",
   bidPolicyAdminRoutes
 );
+app.use('/api/admin', adminRoutes);
 app.use("/api", marketplaceRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);

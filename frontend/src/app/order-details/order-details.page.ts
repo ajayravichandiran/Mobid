@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component,effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { AuthService } from '../core/services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton } from '@ionic/angular';
 import { AlertController } from '@ionic/angular';
+import { NotificationService } from '../core/services/notification.service';
 
 interface OrderDetails {
   id: string;
@@ -30,6 +31,15 @@ interface OrderDetails {
   seller_review_rating: number | null;
   seller_review_comment: string | null;
   seller_reviewed_at: string | null;
+
+  shipping_full_name: string | null;
+  shipping_phone: string | null;
+  shipping_address_line1: string | null;
+  shipping_address_line2: string | null;
+  shipping_city: string | null;
+  shipping_state: string | null;
+  shipping_postal_code: string | null;
+  shipping_country: string | null;
 }
 
 interface OrderResponse {
@@ -99,9 +109,81 @@ export class OrderDetailsPage {
 
   readonly auth = inject(AuthService);
 
+  private readonly notifications = inject(NotificationService);
+
+  constructor() {
+    effect(() => {
+      const update = this.notifications.orderUpdated();
+      const current = this.order();
+      if (!update || !current || update.orderId !== current.id) return;
+
+      if (update.status === 'paid') {
+        this.paymentMessage.set('Payment confirmed! Order status updated.');
+      }
+      void this.loadOrder();
+    });
+  }
+
   readonly processingPayment = signal(false);
   readonly checkoutOpen = signal(false);
   readonly paymentMessage = signal('');
+
+  readonly shippingFullName = signal('');
+  readonly shippingPhone = signal('');
+  readonly shippingLine1 = signal('');
+  readonly shippingLine2 = signal('');
+  readonly shippingCity = signal('');
+  readonly shippingState = signal('');
+  readonly shippingPostalCode = signal('');
+  readonly savingAddress = signal(false);
+  readonly addressMessage = signal('');
+
+  async saveShippingAddress() {
+    const item = this.order();
+    if (
+      !item ||
+      !['awaiting_payment', 'paid'].includes(item.status) ||
+      this.auth.user()?.id !== item.buyer_id ||
+      this.savingAddress()
+    ) {
+      return;
+    }
+
+    const token = sessionStorage.getItem('bidmob_token');
+    if (!token) {
+      this.router.navigateByUrl('/auth');
+      return;
+    }
+
+    this.savingAddress.set(true);
+    this.addressMessage.set('');
+
+    try {
+      await firstValueFrom(
+        this.http.put(
+          `${this.apiUrl}/api/orders/${item.id}/shipping-address`,
+          {
+            fullName: this.shippingFullName().trim(),
+            phone: this.shippingPhone().trim(),
+            addressLine1: this.shippingLine1().trim(),
+            addressLine2: this.shippingLine2().trim(),
+            city: this.shippingCity().trim(),
+            state: this.shippingState().trim(),
+            postalCode: this.shippingPostalCode().trim(),
+            country: 'India',
+          },
+          { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) },
+        ),
+      );
+      this.addressMessage.set('Delivery address saved.');
+      await this.loadOrder();
+    } catch (error) {
+      this.addressMessage.set(this.fulfillmentError(error));
+    } finally {
+      this.savingAddress.set(false);
+    }
+  }
+  
 
   readonly steps = [
     { key: 'awaiting_payment', label: 'Awaiting Payment' },
@@ -118,6 +200,18 @@ export class OrderDetailsPage {
   readonly recordingShipment = signal(false);
   readonly confirmingDelivery = signal(false);
   readonly fulfillmentMessage = signal('');
+
+  // Add near the other payment signals in OrderDetailsPage
+  private readonly paymentRequestIds = new Map<string, string>();
+
+  private getPaymentRequestId(orderId: string): string {
+    let requestId = this.paymentRequestIds.get(orderId);
+    if (!requestId) {
+      requestId = crypto.randomUUID();
+      this.paymentRequestIds.set(orderId, requestId);
+    }
+    return requestId;
+  }
 
   private fulfillmentError(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
@@ -295,6 +389,13 @@ export class OrderDetailsPage {
 
       if (sessionStorage.getItem('bidmob_token') === token) {
         this.order.set(response.data);
+        this.shippingFullName.set(response.data.shipping_full_name ?? '');
+        this.shippingPhone.set(response.data.shipping_phone ?? '');
+        this.shippingLine1.set(response.data.shipping_address_line1 ?? '');
+        this.shippingLine2.set(response.data.shipping_address_line2 ?? '');
+        this.shippingCity.set(response.data.shipping_city ?? '');
+        this.shippingState.set(response.data.shipping_state ?? '');
+        this.shippingPostalCode.set(response.data.shipping_postal_code ?? '');
         this.sellerReputation.set(null);
         void this.loadSellerReputation(response.data.seller_id);
         void this.loadHistory(id, token);
@@ -354,20 +455,33 @@ export class OrderDetailsPage {
     this.processingPayment.set(true);
     this.paymentMessage.set('');
 
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+    });
+
     try {
-      // Creates or reuses the gateway order.
+      // Step 1: Create or reuse the open payment_attempts row (idempotent)
+      const requestId = this.getPaymentRequestId(item.id);
+      const prepared = await firstValueFrom(
+        this.http.post<{
+          success: boolean;
+          alreadyPrepared: boolean;
+          payment?: { id: string; status: string };
+        }>(`${this.apiUrl}/api/payments/orders/${item.id}/prepare`, { requestId }, { headers }),
+      );
+
+      if (!prepared.success) {
+        throw new Error('Could not prepare payment attempt.');
+      }
+
+      // Step 2: Create or reuse the Razorpay Test Mode gateway order
       const gateway = await firstValueFrom(
         this.http.post<GatewayOrderResponse>(
           `${this.apiUrl}/api/payments/orders/${item.id}/gateway-order`,
           {},
-          {
-            headers: new HttpHeaders({
-              Authorization: `Bearer ${token}`,
-            }),
-          },
+          { headers },
         ),
       );
-
       // Defensive browser-side checks.
       // The backend remains the source of truth.
       if (
@@ -480,12 +594,20 @@ export class OrderDetailsPage {
         }),
       );
 
-      if (request === this.historyRequest && sessionStorage.getItem('bidmob_token') === token && this.route.snapshot.paramMap.get('id') === id) {
+      if (
+        request === this.historyRequest &&
+        sessionStorage.getItem('bidmob_token') === token &&
+        this.route.snapshot.paramMap.get('id') === id
+      ) {
         this.history.set(response.data);
       }
     } catch (error) {
       console.error('Order history loading failed:', error);
-      if (request === this.historyRequest && sessionStorage.getItem('bidmob_token') === token && this.route.snapshot.paramMap.get('id') === id) {
+      if (
+        request === this.historyRequest &&
+        sessionStorage.getItem('bidmob_token') === token &&
+        this.route.snapshot.paramMap.get('id') === id
+      ) {
         this.historyError.set('Could not load order activity.');
       }
     } finally {

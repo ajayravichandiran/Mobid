@@ -150,7 +150,7 @@ export async function handleRazorpayWebhook(req, res) {
 
     // Always lock order first, then payment attempt.
     const orderResult = await client.query(
-      `SELECT id, status, winning_amount
+      `SELECT id, buyer_id, seller_id, auction_id, status, winning_amount
        FROM orders
        WHERE id = $1
        FOR UPDATE`,
@@ -250,6 +250,43 @@ export async function handleRazorpayWebhook(req, res) {
        WHERE id = $1`,
       [orderId],
     );
+
+    const buyerNotificationResult = await client.query(
+      `INSERT INTO notifications (
+         user_id, auction_id, order_id, type, title, message, event_key
+       )
+       VALUES ($1, $2, $3, 'paid', $4, $5, $6)
+       ON CONFLICT (event_key) DO NOTHING
+       RETURNING id, auction_id, order_id, type, title, message, is_read, created_at`,
+      [
+        order.buyer_id,
+        order.auction_id,
+        orderId,
+        "Payment confirmed! 💳",
+        `Your payment of ₹${order.winning_amount} has been verified.`,
+        `order:paid:buyer:${orderId}`,
+      ],
+    );
+
+    const sellerNotificationResult = await client.query(
+      `INSERT INTO notifications (
+         user_id, auction_id, order_id, type, title, message, event_key
+       )
+       VALUES ($1, $2, $3, 'paid', $4, $5, $6)
+       ON CONFLICT (event_key) DO NOTHING
+       RETURNING id, auction_id, order_id, type, title, message, is_read, created_at`,
+      [
+        order.seller_id,
+        order.auction_id,
+        orderId,
+        "Order paid! Ready to ship 📦",
+        `Buyer payment of ₹${order.winning_amount} is confirmed. You can now record shipment.`,
+        `order:paid:seller:${orderId}`,
+      ],
+    );
+
+    const buyerNotification = buyerNotificationResult.rows[0] ?? null;
+    const sellerNotification = sellerNotificationResult.rows[0] ?? null;
 
     await client.query("COMMIT");
     transactionOpen = false;

@@ -6,13 +6,14 @@ import { fileTypeFromBuffer } from "file-type";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
-import { calculateBidRule } from "../services/bid-increment-policy.js";
+import { getEffectiveBidRule } from "../services/effective-bid-policy.js";
 
 const router = Router();
 
 const conditions = ["New", "Used - Like New", "Used - Good", "Used - Fair"];
-
 const durations = [1, 6, 12, 24, 48, 168];
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function validPrice(value) {
   return (
@@ -24,7 +25,7 @@ function validPrice(value) {
   );
 }
 
-// Create a product and its auction
+// Create a product for admin verification (JSON endpoint)
 router.post("/", requireAuth, async (req, res) => {
   const {
     title,
@@ -48,16 +49,12 @@ router.post("/", requireAuth, async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Please provide valid product and auction details.",
+      message: "Please provide valid product details and expected price.",
     });
   }
 
   let client;
-
   try {
-    const { minimumIncrement: platformIncrement } = calculateBidRule({
-      startingPrice,
-    });
     client = await pool.connect();
     await client.query("BEGIN");
 
@@ -68,7 +65,6 @@ router.post("/", requireAuth, async (req, res) => {
 
     if (!categoryResult.rows.length) {
       await client.query("ROLLBACK");
-
       return res.status(400).json({
         success: false,
         message: "Invalid product category.",
@@ -77,8 +73,8 @@ router.post("/", requireAuth, async (req, res) => {
 
     const productResult = await client.query(
       `INSERT INTO products
-       (seller_id, category_id, title, description, condition, status)
-       VALUES ($1, $2, $3, $4, $5, 'published')
+       (seller_id, category_id, title, description, condition, status, expected_price, duration_hours)
+       VALUES ($1, $2, $3, $4, $5, 'pending_review', $6, $7)
        RETURNING *`,
       [
         req.userId,
@@ -86,40 +82,24 @@ router.post("/", requireAuth, async (req, res) => {
         title.trim(),
         description.trim(),
         condition,
+        startingPrice,
+        durationHours,
       ],
-    );
-
-    const product = productResult.rows[0];
-
-    const auctionResult = await client.query(
-      `INSERT INTO auctions
-       (product_id, starting_price, min_increment,
-        start_at, end_at, status)
-       VALUES
-       ($1, $2, $3, NOW(),
-        NOW() + ($4::integer * INTERVAL '1 hour'), 'live')
-       RETURNING *`,
-      [product.id, startingPrice, platformIncrement, durationHours],
     );
 
     await client.query("COMMIT");
 
     res.status(201).json({
       success: true,
-      message: "Product and auction created successfully!",
-      product,
-      auction: auctionResult.rows[0],
+      message: "Product submitted for admin verification!",
+      product: productResult.rows[0],
     });
   } catch (error) {
-    if (client) {
-      await client.query("ROLLBACK").catch(() => {});
-    }
-
+    if (client) await client.query("ROLLBACK").catch(() => {});
     console.error("Product creation error:", error.message);
-
     res.status(500).json({
       success: false,
-      message: "Failed to create product.",
+      message: "Failed to submit product.",
     });
   } finally {
     if (client) client.release();
@@ -136,17 +116,23 @@ router.get("/mine", requireAuth, async (req, res) => {
          p.description,
          p.condition,
          p.status,
+         p.expected_price,
+         p.fair_price,
+         p.duration_hours,
+         p.scheduled_start_at,
+         p.admin_note,
          (
             SELECT pi.image_url
             FROM product_images pi
             WHERE pi.product_id = p.id
             ORDER BY pi.sort_order, pi.id
             LIMIT 1
-        ) AS image_url,
+         ) AS image_url,
          c.name AS category,
          a.id AS auction_id,
          a.starting_price,
          a.current_bid,
+         a.start_at,
          a.end_at,
          a.status AS auction_status
        FROM products p
@@ -170,7 +156,6 @@ router.get("/mine", requireAuth, async (req, res) => {
     });
   } catch (error) {
     console.error("My products error:", error.message);
-
     res.status(500).json({
       success: false,
       message: "Failed to retrieve products.",
@@ -188,6 +173,7 @@ const upload = multer({
   },
 }).single("image");
 
+// Upload a product with photo for admin inspection & fair-price review
 router.post(
   "/publish",
   requireAuth,
@@ -202,7 +188,6 @@ router.post(
               : "Invalid image upload.",
         });
       }
-
       next();
     });
   },
@@ -233,7 +218,7 @@ router.post(
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide valid product details and a photo.",
+        message: "Please provide valid product details, expected price, and a photo.",
       });
     }
 
@@ -247,11 +232,7 @@ router.post(
     let savedFilePath;
 
     try {
-      const { minimumIncrement: platformIncrement } = calculateBidRule({
-        startingPrice: price,
-      });
       const detected = await fileTypeFromBuffer(req.file.buffer);
-
       const extension = detected ? allowed[detected.mime] : undefined;
 
       if (!extension) {
@@ -271,7 +252,6 @@ router.post(
 
       if (!categoryResult.rows.length) {
         await client.query("ROLLBACK");
-
         return res.status(400).json({
           success: false,
           message: "Invalid product category.",
@@ -279,84 +259,191 @@ router.post(
       }
 
       const uploadDir = path.resolve("uploads", "products");
-
       await mkdir(uploadDir, { recursive: true });
 
       const filename = `${randomUUID()}.${extension}`;
-
       savedFilePath = path.join(uploadDir, filename);
 
-      await writeFile(savedFilePath, req.file.buffer, {
-        flag: "wx",
-      });
-
+      await writeFile(savedFilePath, req.file.buffer, { flag: "wx" });
       const imageUrl = `/uploads/products/${filename}`;
 
       const productResult = await client.query(
         `INSERT INTO products
-       (seller_id, category_id, title,
-        description, condition, status)
-       VALUES ($1, $2, $3, $4, $5, 'published')
-       RETURNING *`,
+         (seller_id, category_id, title, description, condition, status, expected_price, duration_hours)
+         VALUES ($1, $2, $3, $4, $5, 'pending_review', $6, $7)
+         RETURNING *`,
         [
           req.userId,
           categoryResult.rows[0].id,
           title.trim(),
           description.trim(),
           condition,
+          price,
+          duration,
         ],
       );
 
       const product = productResult.rows[0];
 
       await client.query(
-        `INSERT INTO product_images
-       (product_id, image_url, sort_order)
-       VALUES ($1, $2, 0)`,
+        `INSERT INTO product_images (product_id, image_url, sort_order)
+         VALUES ($1, $2, 0)`,
         [product.id, imageUrl],
-      );
-
-      const auctionResult = await client.query(
-        `INSERT INTO auctions
-       (product_id, starting_price, min_increment,
-        start_at, end_at, status)
-       VALUES (
-         $1, $2, $3, NOW(),
-         NOW() + ($4::integer * INTERVAL '1 hour'),
-         'live'
-       )
-       RETURNING *`,
-        [product.id, price, platformIncrement, duration],
       );
 
       await client.query("COMMIT");
 
       res.status(201).json({
         success: true,
-        message: "Auction published successfully!",
+        message: "Product submitted! An admin will inspect it and propose a fair starting price.",
         product,
         imageUrl,
-        auction: auctionResult.rows[0],
       });
     } catch (error) {
-      if (client) {
-        await client.query("ROLLBACK").catch(() => {});
-      }
-
-      if (savedFilePath) {
-        await unlink(savedFilePath).catch(() => {});
-      }
-
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      if (savedFilePath) await unlink(savedFilePath).catch(() => {});
       console.error("Publish error:", error.message);
-
       res.status(500).json({
         success: false,
-        message: "Failed to publish auction.",
+        message: "Failed to submit product.",
       });
     } finally {
       if (client) client.release();
     }
   },
 );
+
+// Seller approves the admin's proposed fair price -> creates Upcoming ('scheduled') auction
+router.post("/:id/approve-price", requireAuth, async (req, res) => {
+  const { id } = req.params;
+  if (!uuidPattern.test(id)) {
+    return res.status(400).json({ success: false, message: "Invalid product ID." });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    const prodRes = await client.query(
+      `SELECT id, seller_id, status, fair_price, duration_hours, scheduled_start_at
+       FROM products
+       WHERE id = $1
+       FOR UPDATE`,
+      [id],
+    );
+
+    if (!prodRes.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ success: false, message: "Product not found." });
+    }
+
+    const product = prodRes.rows[0];
+    if (product.seller_id !== req.userId) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ success: false, message: "Not authorized." });
+    }
+
+    if (
+      product.status !== "price_approval_pending" ||
+      !product.fair_price ||
+      !product.scheduled_start_at
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        success: false,
+        message: "This product is not awaiting fair-price approval.",
+      });
+    }
+
+    const fairPriceNum = Number(product.fair_price);
+    const { minimumIncrement: platformIncrement } = await getEffectiveBidRule(
+      client,
+      { startingPrice: fairPriceNum },
+    );
+
+    await client.query(
+      `UPDATE products SET status = 'published' WHERE id = $1`,
+      [id],
+    );
+
+    // Ensure scheduled start is at least 5 minutes in the future if seller took time to approve
+    const auctionRes = await client.query(
+      `INSERT INTO auctions
+         (product_id, starting_price, min_increment, start_at, end_at, status)
+       VALUES (
+         $1,
+         $2,
+         $3,
+         GREATEST($4::timestamptz, NOW() + INTERVAL '5 minutes'),
+         GREATEST($4::timestamptz, NOW() + INTERVAL '5 minutes') + ($5::integer * INTERVAL '1 hour'),
+         'scheduled'
+       )
+       RETURNING *`,
+      [
+        id,
+        product.fair_price,
+        platformIncrement,
+        product.scheduled_start_at,
+        product.duration_hours || 24,
+      ],
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      success: true,
+      message: "Fair price approved! Your auction is now listed under Upcoming Auctions.",
+      auction: auctionRes.rows[0],
+    });
+  } catch (error) {
+    if (client) await client.query("ROLLBACK").catch(() => {});
+    console.error("Approve fair price error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Could not approve fair price.",
+    });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// Seller declines the admin's proposed fair price
+router.post("/:id/reject-price", requireAuth, async (req, res) => {
+  const { id } = req.params;
+  if (!uuidPattern.test(id)) {
+    return res.status(400).json({ success: false, message: "Invalid product ID." });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE products
+       SET status = 'rejected'
+       WHERE id = $1
+         AND seller_id = $2
+         AND status = 'price_approval_pending'
+       RETURNING id`,
+      [id, req.userId],
+    );
+
+    if (!result.rows.length) {
+      return res.status(409).json({
+        success: false,
+        message: "Product is not awaiting price approval.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Fair price offer declined.",
+    });
+  } catch (error) {
+    console.error("Reject fair price error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Could not decline offer.",
+    });
+  }
+});
 
 export default router;

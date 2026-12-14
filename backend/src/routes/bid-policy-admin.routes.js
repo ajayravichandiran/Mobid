@@ -155,4 +155,70 @@ router.post('/', async (req, res) => {
   }
 });
 
+router.delete('/:version', async (req, res) => {
+  const version = Number(req.params.version);
+  if (!Number.isInteger(version) || version <= 1) {
+    return res.status(400).json({
+      success: false,
+      message: 'Only scheduled policy versions greater than 1 can be canceled.',
+    });
+  }
+
+  let client;
+  let transactionOpen = false;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    transactionOpen = true;
+    await client.query('SELECT pg_advisory_xact_lock(40, 7)');
+
+    const admin = await client.query(
+      'SELECT 1 FROM bid_increment_policy_admins WHERE user_id = $1',
+      [req.userId],
+    );
+    if (!admin.rows.length) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
+
+    const target = await client.query(
+      `SELECT version, effective_at, (effective_at > clock_timestamp()) AS is_future
+       FROM bid_increment_policy_versions
+       WHERE version = $1`,
+      [version],
+    );
+
+    if (!target.rows.length) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return res.status(404).json({ success: false, message: 'Policy version not found.' });
+    }
+
+    if (!target.rows[0].is_future) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot cancel a policy version that is already active or in the past.',
+      });
+    }
+
+    await client.query(
+      'DELETE FROM bid_increment_policy_versions WHERE version = $1',
+      [version],
+    );
+
+    await client.query('COMMIT');
+    transactionOpen = false;
+    return res.json({ success: true, message: `Policy version ${version} canceled.` });
+  } catch (error) {
+    if (client && transactionOpen) await client.query('ROLLBACK').catch(() => {});
+    console.error('Cancel bid policy error:', error.message);
+    return res.status(500).json({ success: false, message: 'Could not cancel bid policy.' });
+  } finally {
+    client?.release();
+  }
+});
+
 export default router;

@@ -56,7 +56,7 @@ test('browse, bid, save and remove a watchlist item', async ({ page, mock }) => 
   await page.goto('/tabs/tab1');
   await page.getByRole('link', { name: /Synthetic Camera/ }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic Camera' })).toBeVisible();
-  await page.locator('ion-button').filter({ hasText: 'Place Bid' }).click();
+  await page.locator('ion-button').filter({ hasText: 'Bid Minimum' }).click();
   await expect(page.getByText('Bid placed successfully!')).toBeVisible();
   expect(mock.bidCount).toBe(1);
   await page.locator('app-auction-watch-button ion-button').click();
@@ -72,8 +72,7 @@ test('auction and order empty and API error states recover on retry', async ({ p
   await login(page, 'buyer');
   mock.emptyAuctions = true;
   await page.goto('/tabs/tab1');
-  await expect(page.getByText('No live auctions found.')).toBeVisible();
-  mock.emptyOrders = true;
+  await expect(page.getByText('No live auctions match your current filters.')).toBeVisible();  mock.emptyOrders = true;
   await page.goto('/orders');
   await expect(page.getByText('No orders yet')).toBeVisible();
   mock.emptyOrders = false;

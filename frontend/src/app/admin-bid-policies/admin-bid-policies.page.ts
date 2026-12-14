@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -49,8 +50,7 @@ const DEFAULT_TIERS: BidTier[] = [
 })
 export class AdminBidPoliciesPage implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl =
-    'http://localhost:5000/api/admin/bid-increment-policies';
+  private readonly apiUrl = `${environment.apiUrl}/api/admin/bid-increment-policies`;
 
   readonly policies = signal<PolicyVersion[]>([]);
   readonly effectiveVersion = signal<number | null>(null);
@@ -180,8 +180,8 @@ export class AdminBidPoliciesPage implements OnInit {
       return;
     }
     const confirmed = window.confirm(
-      'Schedule a NEW BidMob policy version? This will be saved to the database. ' +
-      'It will not affect live bids until the bidding engine is integrated.',
+      'Schedule a NEW BidMob policy version? Once the effective time is reached, ' +
+      'this policy will automatically apply to live bids and new auctions.',
     );
     if (!confirmed) return;
 
@@ -207,6 +207,41 @@ export class AdminBidPoliciesPage implements OnInit {
         err instanceof HttpErrorResponse
           ? (err.error?.message || 'Could not schedule the policy.')
           : 'Could not schedule the policy.',
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  isFuturePolicy(policy: PolicyVersion): boolean {
+    return policy.version > 1 && new Date(policy.effective_at).getTime() > Date.now();
+  }
+
+  async cancelPolicy(version: number): Promise<void> {
+    if (this.saving()) return;
+    const headers = this.headers();
+    if (!headers) {
+      this.error.set('Please log in again.');
+      return;
+    }
+
+    const confirmed = window.confirm(`Cancel scheduled policy version ${version}?`);
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.error.set('');
+    this.success.set('');
+    try {
+      await firstValueFrom(
+        this.http.delete(`${this.apiUrl}/${version}`, { headers }),
+      );
+      await this.loadPolicies(true);
+      this.success.set(`Policy version ${version} canceled.`);
+    } catch (err) {
+      this.error.set(
+        err instanceof HttpErrorResponse
+          ? (err.error?.message || 'Could not cancel policy.')
+          : 'Could not cancel policy.',
       );
     } finally {
       this.saving.set(false);

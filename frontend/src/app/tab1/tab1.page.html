@@ -149,8 +149,27 @@
         </select></label
       >
     </div>
+    <div style="display: flex; gap: 8px; margin: 12px 0;">
+      <ion-button
+        size="small"
+        [fill]="statusFilter() === 'live' ? 'solid' : 'outline'"
+        (click)="setStatusFilter('live')"
+      >
+        🔴 Live Auctions
+      </ion-button>
+      <ion-button
+        size="small"
+        [fill]="statusFilter() === 'upcoming' ? 'solid' : 'outline'"
+        (click)="setStatusFilter('upcoming')"
+      >
+        🕒 Upcoming Auctions
+      </ion-button>
+    </div>
+
     <div class="section-heading" #auctionResults>
-      <h2>{{ selectedCategory ? selectedCategoryName : 'Live Auctions' }}</h2>
+      <h2>
+        {{ selectedCategory ? selectedCategoryName : (statusFilter() === 'upcoming' ? 'Upcoming Auctions' : 'Live Auctions') }}
+      </h2>
       <span>{{ total }} {{ total === 1 ? 'auction' : 'auctions' }}</span>
     </div>
     <div class="category-filter-summary" *ngIf="selectedCategory">
@@ -164,7 +183,8 @@
     <div class="product-grid" *ngIf="!loading() && !error()">
       <a class="product-card" *ngFor="let product of products()" [routerLink]="['/tabs/tab1/auction', product.id]">
         <div class="product-image" [ngClass]="product.color">
-          <span class="live-badge" *ngIf="product.endsAt > now()"> ● LIVE </span>
+          <span class="live-badge" *ngIf="statusFilter() === 'live' && product.endsAt > now()"> ● LIVE </span>
+          <span class="live-badge" *ngIf="statusFilter() === 'upcoming'"> 🕒 UPCOMING </span>
 
           <img
             *ngIf="product.image; else emojiImage"
@@ -183,11 +203,11 @@
 
           <h3>{{ product.name }}</h3>
 
-          <p class="bid-label">Current Bid</p>
+          <p class="bid-label">{{ statusFilter() === 'upcoming' ? 'Starting Price' : 'Current Bid' }}</p>
           <strong> ₹{{ product.price | number:'1.0-0' }} </strong>
 
           <div class="product-footer">
-            <span>⏱ {{ timeLeft(product.endsAt) }}</span>
+            <span>{{ statusFilter() === 'upcoming' ? startsIn(product.startsAt) : '⏱ ' + timeLeft(product.endsAt) }}</span>
             <span>{{ product.bids }} bids</span>
           </div>
         </div>
@@ -195,7 +215,7 @@
     </div>
 
     <p class="empty-message" *ngIf="!loading() && !error() && products().length === 0">
-      No live auctions match your current filters.
+      No {{ statusFilter() === 'upcoming' ? 'upcoming' : 'live' }} auctions match your current filters.
     </p>
     <div class="pagination" *ngIf="!loading() && !error() && totalPages > 1">
       <button type="button" [disabled]="page <= 1" (click)="changePage(page - 1)">Previous</button>

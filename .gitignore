@@ -32,3 +32,8 @@ qa-postgres/
 
 # Local source archive
 BidMob-code-review.zip
+frontend/www/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+backend/uploads/*

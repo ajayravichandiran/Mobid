@@ -162,6 +162,83 @@ async function closeAuction(auctionId, io) {
   }
 }
 
+async function activateScheduledAuctions(io) {
+  const client = await pool.connect();
+  let inTransaction = false;
+
+  try {
+    await client.query("BEGIN");
+    inTransaction = true;
+
+    const due = await client.query(
+      `SELECT a.id, p.title AS product_title
+       FROM auctions a
+       JOIN products p ON p.id = a.product_id
+       WHERE a.status = 'scheduled'
+         AND a.start_at <= clock_timestamp()
+         AND a.end_at > clock_timestamp()
+       FOR UPDATE OF a
+       LIMIT 50`,
+    );
+
+    if (!due.rows.length) {
+      await client.query("ROLLBACK");
+      inTransaction = false;
+      return;
+    }
+
+    const ids = due.rows.map((r) => r.id);
+
+    await client.query(
+      `UPDATE auctions
+       SET status = 'live'
+       WHERE id = ANY($1::uuid[])`,
+      [ids],
+    );
+
+    const notifRes = await client.query(
+      `INSERT INTO notifications (user_id, auction_id, type, title, message, event_key)
+       SELECT
+         w.user_id,
+         a.id,
+         'watch_live',
+         'Auction is LIVE now! 🔨',
+         LEFT('"' || p.title || '" has started! Place your bid now.', 240),
+         'watch:live:' || w.user_id::text || ':' || a.id::text
+       FROM auction_watchlist w
+       JOIN auctions a ON a.id = w.auction_id
+       JOIN products p ON p.id = a.product_id
+       WHERE a.id = ANY($1::uuid[])
+       ON CONFLICT (event_key) DO NOTHING
+       RETURNING id, user_id, auction_id, order_id, type, title, message, is_read, created_at`,
+      [ids],
+    );
+
+    await client.query("COMMIT");
+    inTransaction = false;
+
+    for (const row of due.rows) {
+      io.to(`auction:${row.id}`).emit("auction:started", {
+        auctionId: row.id,
+        status: "live",
+      });
+    }
+
+    for (const notif of notifRes.rows) {
+      io.to(`user:${notif.user_id}`).emit("notification:new", notif);
+    }
+
+    console.log(`Activated ${due.rows.length} scheduled auction(s).`);
+  } catch (error) {
+    if (inTransaction) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+    console.error("Activate scheduled auctions error:", error.message);
+  } finally {
+    client.release();
+  }
+}
+
 export function startAuctionCloser(io) {
   let running = false;
 
@@ -171,6 +248,8 @@ export function startAuctionCloser(io) {
     running = true;
 
     try {
+      await activateScheduledAuctions(io);
+
       const result = await pool.query(
         `SELECT id
          FROM auctions

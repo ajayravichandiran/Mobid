@@ -1,9 +1,10 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
-
+import { environment } from '../../environments/environment';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/angular';
-
 import { AuthService } from '../core/services/auth.service';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-profile',
@@ -17,6 +18,32 @@ export class ProfilePage {
   private router = inject(Router);
 
   private sellerRouter = inject(Router);
+  private readonly http = inject(HttpClient);
+  readonly isAdmin = signal(false);
+
+  private async checkAdminAccess(): Promise<void> {
+    const token = sessionStorage.getItem('bidmob_token');
+    if (!token) {
+      this.isAdmin.set(false);
+      return;
+    }
+
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ success: boolean; isAdmin: boolean }>(
+          `${environment.apiUrl}/api/admin/me`,
+          { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) },
+        ),
+      );
+      this.isAdmin.set(Boolean(res?.isAdmin));
+    } catch {
+      this.isAdmin.set(false);
+    }
+  }
+
+  openAdminDashboard(): void {
+    void this.router.navigateByUrl('/admin');
+  }
 
   openSellerDashboard() {
     this.sellerRouter.navigateByUrl('/seller-dashboard');

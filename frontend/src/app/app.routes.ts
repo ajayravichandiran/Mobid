@@ -57,4 +57,12 @@ export const routes: Routes = [
     path: 'watchlist',
     loadComponent: () => import('./watchlist/watchlist.page').then((m) => m.WatchlistPage),
   },
+
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./admin-dashboard/admin-dashboard.page').then(
+        (m) => m.AdminDashboardPage,
+      ),
+  },
 ];

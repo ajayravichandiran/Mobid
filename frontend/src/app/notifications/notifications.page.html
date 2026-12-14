@@ -55,8 +55,8 @@
           (click)="openNotification(item)"
         >
           <div class="notification-icon" [class.win]="item.type === 'won'">
-            {{ item.type === 'won' ? '🏆' : item.type === 'outbid' ? '🔨' : item.type === 'shipped' ? '🚚' : item.type
-            === 'delivered' ? '📦' : '⏰' }}
+            {{ item.type === 'won' ? '🏆' : item.type === 'outbid' ? '🔨' : item.type === 'paid' ? '💳' : item.type ===
+            'shipped' ? '🚚' : item.type === 'delivered' ? '📦' : '⏰' }}
           </div>
 
           <div class="notification-info">

@@ -35,7 +35,9 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 router.get("/auctions", async (req, res) => {
   const query = req.query ?? {};
-  const allowed = new Set(["search", "category", "minPrice", "maxPrice", "sort", "page", "limit"]);
+  const allowed = new Set(["search", "category", "minPrice", "maxPrice", "sort", "page", "limit", "status"]);  
+  const statusFilter = query.status ?? "live";
+  if (!["live", "upcoming", "all"].includes(statusFilter)) return invalid();
   const invalid = () => res.status(400).json({ success: false, message: "Invalid auction search parameters." });
   if (Object.keys(query).some(key => !allowed.has(key) || typeof query[key] !== "string")) return invalid();
   const search = (query.search ?? "").trim();
@@ -62,7 +64,18 @@ router.get("/auctions", async (req, res) => {
       (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)) return invalid();
 
   const values = [];
-  const conditions = ["a.status = 'live'", "a.start_at <= NOW()", "a.end_at > NOW()", "p.status = 'published'"];
+  
+  if (!["live", "upcoming", "all"].includes(statusFilter)) return invalid();
+  const conditions = ["p.status = 'published'"];
+  if (statusFilter === "upcoming") {
+    conditions.push("a.status = 'scheduled'", "a.start_at > NOW()");
+  } else if (statusFilter === "all") {
+    conditions.push(
+      "((a.status = 'live' AND a.start_at <= NOW() AND a.end_at > NOW()) OR (a.status = 'scheduled' AND a.start_at > NOW()))",
+    );
+  } else {
+    conditions.push("a.status = 'live'", "a.start_at <= NOW()", "a.end_at > NOW()");
+  }
   const bind = value => { values.push(value); return `$${values.length}`; };
   if (search) {
     const term = bind(`%${search.replace(/[\\%_]/g, "\\$&")}%`);
@@ -100,7 +113,9 @@ router.get("/auctions", async (req, res) => {
     console.error("Auctions error:", error.message);
     res.status(500).json({ success: false, message: "Failed to fetch auctions" });
   }
+  
 });
+
 
 router.get("/auctions/:id", async (req, res) => {
   const { id } = req.params;
@@ -120,6 +135,8 @@ router.get("/auctions/:id", async (req, res) => {
       `
       SELECT
         a.id,
+        p.seller_id,
+        u.name AS seller_name,
         p.title,
         p.description,
         p.condition,
@@ -147,6 +164,7 @@ router.get("/auctions/:id", async (req, res) => {
         ) AS bid_count
       FROM auctions a
       JOIN products p ON p.id = a.product_id
+      JOIN users u ON u.id = p.seller_id
       JOIN categories c ON c.id = p.category_id
       LEFT JOIN auction_results ar ON ar.auction_id = a.id
       WHERE a.id = $1
