@@ -1,1 +1,66 @@
 
+ion-tab-bar.bm-tab-bar {
+  --background: color-mix(in oklab, var(--bm-card) 96%, transparent);
+  --border: 1px solid var(--bm-border);
+  --color: var(--bm-muted-foreground);
+  --color-selected: var(--bm-primary);
+  height: 64px;
+  padding: 0 6px env(safe-area-inset-bottom);
+  backdrop-filter: blur(12px);
+  contain: none;
+  overflow: visible;
+}
+
+ion-tab-button {
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  overflow: visible;
+
+  ion-icon {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+
+  ion-label {
+    font-size: 10px;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+ion-tab-button.sell-tab-btn {
+  overflow: visible;
+  position: relative;
+
+  .sell-fab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    margin-top: -28px;
+    margin-bottom: 3px;
+    border-radius: var(--bm-radius-pill);
+    background: var(--bm-primary);
+    color: var(--bm-primary-foreground);
+    box-shadow: var(--bm-shadow-cta), 0 0 0 4px var(--bm-background);
+    transition: transform 0.15s ease;
+  }
+
+  &:active .sell-fab {
+    transform: scale(0.95);
+  }
+}
+
+ion-tab-bar.bm-tab-bar {
+  position: relative;
+  z-index: 20;
+  overflow: visible;
+  contain: none;
+}
+
+ion-tab-button.sell-tab-btn::part(native) {
+  overflow: visible;
+}

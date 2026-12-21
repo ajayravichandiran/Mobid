@@ -1,173 +1,263 @@
-<ion-header>
+<ion-header class="ion-no-border bm-sub-header">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/tab1"> </ion-back-button>
+      <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
     </ion-buttons>
-    <ion-title>Auction Details</ion-title>
+    <ion-title>
+      {{ auction() && isUpcoming(auction()!) ? 'Upcoming Auction' : 'Live Bidding Room' }}
+    </ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="container" *ngIf="loading() && !auction()">
-    <p>Loading auction...</p>
-  </div>
+  <div class="room-shell">
+    <p class="state-msg" *ngIf="loading() && !auction()" role="status">Loading auction...</p>
+    <div class="bm-banner is-error" *ngIf="error() && !auction()" role="alert">{{ error() }}</div>
 
-  <div class="container" *ngIf="error() && !auction()">
-    <p>{{ error() }}</p>
-  </div>
+    <ng-container *ngIf="auction() as item">
+      <!-- Hero Media -->
+      <div class="hero-media">
+        <img *ngIf="imageUrl(item.image_url) as image; else heroFallback" [src]="image" [alt]="item.title" />
 
-  <div class="container" *ngIf="auction() as item">
-    <div class="product-image">
-      <img *ngIf="imageUrl(item.image_url) as image; else fallback" [src]="image" [alt]="item.title" />
+        <ng-template #heroFallback>
+          <div class="hero-fallback" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+          </div>
+        </ng-template>
 
-      <ng-template #fallback>📦</ng-template>
-    </div>
-
-    <div class="product-info">
-      <span class="category">{{ item.category }}</span>
-      <h1>{{ item.title }}</h1>
-      <p>{{ item.description }}</p>
-      <p>Condition: {{ item.condition }}</p>
-      <p>
-        Seller:
-        <button type="button" (click)="viewSellerStorefront(item.seller_id)">
-          {{ item.seller_name }} →
-        </button>
-      </p>
-    </div>
-
-    <div class="bid-card">
-      <span> {{ item.current_bid === null ? 'Starting Price' : 'Current Highest Bid' }} </span>
-
-      <h2>₹{{ currentPrice(item) | number:'1.0-2' }}</h2>
-
-      <div class="timer">⏱ {{ timeLeft(item) }}</div>
-      <p *ngIf="isUpcoming(item)">Starts: {{ item.start_at | date:'medium' }}</p>
-
-      <p class="socket-state">{{ connected() ? '● Live updates connected' : '● Live updates disconnected' }}</p>
-    </div>
-    <app-auction-watch-button [upcoming]="isUpcoming(item)"></app-auction-watch-button>
-
-    <div class="bid-section">
-      <h3>Place Your Bid</h3>
-
-      <p *ngIf="bidRuleLoading() && isOpen(item)" role="status">Loading current minimum bid...</p>
-
-      <p *ngIf="bidRuleError() && isOpen(item)" role="alert">
-        {{ bidRuleError() }}
-        <button type="button" (click)="loadBidRule()">Retry</button>
-      </p>
-
-      <ng-container *ngIf="minimumBidAmount() as minimum">
-        <p *ngIf="isOpen(item)">
-          Minimum Next Bid:
-          <strong> ₹{{ +minimum | number:'1.0-2' }} </strong>
-        </p>
-      </ng-container>
-
-      <ng-container *ngIf="minimumIncrementAmount() as increment">
-        <p *ngIf="isOpen(item)">BidMob Minimum Increment: ₹{{ +increment | number:'1.0-2' }}</p>
-      </ng-container>
-
-      <div *ngIf="isOpen(item)">
-        <label for="custom-bid"> Your Custom Bid (₹) </label>
-
-        <input
-          id="custom-bid"
-          name="customBid"
-          type="text"
-          inputmode="decimal"
-          class="form-control"
-          placeholder="Enter your bid amount"
-          [(ngModel)]="customBidAmount"
-          [disabled]="bidding() || !!pendingBid()"
-        />
+        <div class="hero-badges">
+          <span class="bm-status-pill is-live" *ngIf="isOpen(item)">
+            <span class="bm-live-dot" aria-hidden="true"></span>
+            LIVE
+          </span>
+          <span class="bm-status-pill is-upcoming" *ngIf="isUpcoming(item)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            UPCOMING
+          </span>
+          <span class="condition-pill">{{ item.condition }}</span>
+        </div>
       </div>
 
-      <p *ngIf="pendingBid()" role="status">
-        An earlier bid of ₹{{ pendingBid()!.amount }} has an uncertain result. Retry will use the same request ID and
-        amount.
-      </p>
+      <div class="room-body">
+        <!-- Title & Seller Chip -->
+        <div class="title-block">
+          <span class="item-cat">{{ item.category }}</span>
+          <h1>{{ item.title }}</h1>
+          <p class="item-desc" *ngIf="item.description">{{ item.description }}</p>
 
-      <p>Total Bids: {{ item.bid_count }}</p>
-
-      <!-- OPTION 1: BID EXACTLY THE MINIMUM -->
-      <ion-button
-        *ngIf="isOpen(item) && !pendingBid()"
-        expand="block"
-        type="button"
-        (click)="placeBid('minimum')"
-        [disabled]="!canPlaceMinimumBid(item)"
-      >
-        Bid Minimum — ₹{{ +(minimumBidAmount() ?? '0') | number:'1.0-2' }}
-      </ion-button>
-
-      <!-- OPTION 2: PLACE A CUSTOM AMOUNT -->
-      <ion-button
-        *ngIf="isOpen(item) && !pendingBid()"
-        expand="block"
-        fill="outline"
-        type="button"
-        (click)="placeBid('custom')"
-        [disabled]="!canSubmitBid(item)"
-      >
-        Place Custom Bid
-      </ion-button>
-
-      <!-- SAFE RETRY FOR AN UNCERTAIN REQUEST -->
-      <ion-button
-        *ngIf="pendingBid()?.auctionId === item.id"
-        expand="block"
-        color="warning"
-        type="button"
-        (click)="placeBid('retry')"
-        [disabled]="!canRetryBid(item)"
-      >
-        Retry Previous Bid
-      </ion-button>
-
-      <p *ngIf="isUpcoming(item)">
-        🕒 Verified &amp; scheduled. Tap the Watch button above to get alerted 15 minutes before and the instant it goes live.
-      </p>
-
-      <p *ngIf="!isOpen(item) && !isUpcoming(item) && !pendingBid()">This auction is not accepting bids.</p>
-
-      <p *ngIf="bidMessage()" [class.bid-success]="bidAccepted()" [class.bid-error]="!bidAccepted()" role="status">
-        {{ bidMessage() }}
-      </p>
-
-      <small> Your bid amount will be validated by the BidMob server. </small>
-    </div>
-
-    <div class="history" *ngIf="item.status === 'ended'">
-      <h3>🏆 Auction Result</h3>
-
-      <div *ngIf="item.has_winner">
-        <p>Auction completed successfully!</p>
-
-        <p>Winning Bid</p>
-
-        <h2>₹{{ item.winning_amount | number:'1.0-2' }}</h2>
-      </div>
-
-      <div *ngIf="!item.has_winner">
-        <p>This auction ended without a winning bid.</p>
-      </div>
-    </div>
-
-    <div class="history">
-      <h3>Bid History</h3>
-
-      <p *ngIf="bidHistory().length === 0">No bids yet. Be the first bidder!</p>
-
-      <div class="history-item" *ngFor="let bid of bidHistory(); let i = index">
-        <div>
-          <strong>Bid {{ bidHistory().length - i }}</strong>
-          <p>{{ bid.created_at | date:'short' }}</p>
+          <button type="button" class="seller-chip" (click)="viewSellerStorefront(item.seller_id)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>{{ item.seller_name }}</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="chev" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
         </div>
 
-        <strong> ₹{{ +bid.amount | number:'1.0-2' }} </strong>
+        <!-- Sticky Price & Countdown Summary Card -->
+        <div class="price-card bm-card">
+          <div class="price-top">
+            <div>
+              <div class="price-lbl">
+                {{ item.current_bid === null ? 'Starting Price' : 'Current Highest Bid' }}
+              </div>
+              <div class="price-val bm-tabular">₹{{ currentPrice(item) | number:'1.0-2' }}</div>
+            </div>
+
+            <div class="bm-countdown-pill" [class.is-upcoming]="isUpcoming(item)">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="10" x2="14" y1="2" y2="2" />
+                <line x1="12" x2="15" y1="14" y2="11" />
+                <circle cx="12" cy="14" r="8" />
+              </svg>
+              <span>{{ timeLeft(item) }}</span>
+            </div>
+          </div>
+
+          <div class="price-footer">
+            <span class="socket-pill" [class.is-online]="connected()">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M12 20h.01" />
+                <path d="M2 8.82a15 15 0 0 1 20 0" />
+                <path d="M5 12.859a10 10 0 0 1 14 0" />
+                <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+              </svg>
+              {{ connected() ? 'Live updates connected' : 'Live updates disconnected' }}
+            </span>
+
+            <span class="bid-total bm-tabular">Total Bids: {{ item.bid_count }}</span>
+          </div>
+        </div>
+
+        <!-- Watch / Notify Me CTA -->
+        <app-auction-watch-button [upcoming]="isUpcoming(item)"></app-auction-watch-button>
+
+        <!-- Upcoming Verified Schedule Callout -->
+        <div class="schedule-card" *ngIf="isUpcoming(item)">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" />
+            <path d="M16 2v4" />
+            <path d="M8 2v4" />
+            <path d="M3 10h5" />
+            <path d="M17.5 17.5 16 16.3V14" />
+            <circle cx="16" cy="16" r="6" />
+          </svg>
+          <div>
+            <strong>Starts: {{ item.start_at | date:'medium' }}</strong>
+            <p>
+              Verified &amp; scheduled. Tap the Watch button above to get alerted 15 minutes before and the instant it
+              goes live.
+            </p>
+          </div>
+        </div>
+
+        <!-- Live Bidding Panel -->
+        <section class="bid-panel" *ngIf="isOpen(item) || pendingBid()">
+          <div class="bid-panel-head">
+            <h3>Place Your Bid</h3>
+            <strong class="min-next bm-tabular" *ngIf="minimumBidAmount() as minimum">
+              Min: ₹{{ +minimum | number:'1.0-2' }}
+            </strong>
+          </div>
+
+          <p class="rule-note" *ngIf="bidRuleLoading() && isOpen(item)" role="status">
+            Loading current minimum bid...
+          </p>
+
+          <p class="rule-error" *ngIf="bidRuleError() && isOpen(item)" role="alert">
+            {{ bidRuleError() }}
+            <button type="button" (click)="loadBidRule()">Retry</button>
+          </p>
+
+          <p class="rule-note bm-tabular" *ngIf="minimumIncrementAmount() as increment">
+            BidMob Minimum Increment: ₹{{ +increment | number:'1.0-2' }}
+          </p>
+
+          <div class="custom-bid-field" *ngIf="isOpen(item)">
+            <label for="custom-bid">Your Custom Bid (₹)</label>
+            <div class="currency-input-wrap">
+              <span class="currency-prefix" aria-hidden="true">₹</span>
+              <input
+                id="custom-bid"
+                name="customBid"
+                type="text"
+                inputmode="decimal"
+                class="bid-input bm-tabular"
+                placeholder="Enter your bid amount"
+                [(ngModel)]="customBidAmount"
+                [disabled]="bidding() || !!pendingBid()"
+              />
+            </div>
+          </div>
+
+          <p class="pending-note" *ngIf="pendingBid()" role="status">
+            An earlier bid of ₹{{ pendingBid()!.amount }} has an uncertain result. Retry will use the same request ID
+            and amount.
+          </p>
+
+          <div class="bid-actions">
+            <ion-button
+              *ngIf="isOpen(item) && !pendingBid()"
+              expand="block"
+              type="button"
+              class="bid-primary-btn"
+              (click)="placeBid('minimum')"
+              [disabled]="!canPlaceMinimumBid(item)"
+            >
+              Bid Minimum · ₹{{ +(minimumBidAmount() ?? '0') | number:'1.0-2' }}
+            </ion-button>
+
+            <ion-button
+              *ngIf="isOpen(item) && !pendingBid()"
+              expand="block"
+              fill="outline"
+              type="button"
+              class="bid-outline-btn"
+              (click)="placeBid('custom')"
+              [disabled]="!canSubmitBid(item)"
+            >
+              Place Custom Bid
+            </ion-button>
+
+            <ion-button
+              *ngIf="pendingBid()?.auctionId === item.id"
+              expand="block"
+              color="warning"
+              type="button"
+              class="bid-primary-btn"
+              (click)="placeBid('retry')"
+              [disabled]="!canRetryBid(item)"
+            >
+              Retry Previous Bid
+            </ion-button>
+          </div>
+
+          <p
+            class="bm-banner"
+            *ngIf="bidMessage()"
+            [class.is-success]="bidAccepted()"
+            [class.is-error]="!bidAccepted()"
+            role="status"
+          >
+            {{ bidMessage() }}
+          </p>
+
+          <small class="validation-note">Your bid amount will be validated by the BidMob server.</small>
+        </section>
+
+        <!-- Closed Notice -->
+        <p class="closed-note bm-card" *ngIf="!isOpen(item) && !isUpcoming(item) && !pendingBid()">
+          This auction is not accepting bids.
+        </p>
+
+        <!-- Auction Result Card -->
+        <section class="result-card bm-card" *ngIf="item.status === 'ended'">
+          <h3>Auction Result</h3>
+
+          <div *ngIf="item.has_winner">
+            <p class="result-sub">Auction completed successfully</p>
+            <span class="price-lbl">Winning Bid</span>
+            <div class="result-val bm-tabular">₹{{ item.winning_amount | number:'1.0-2' }}</div>
+          </div>
+
+          <p class="result-sub" *ngIf="!item.has_winner">This auction ended without a winning bid.</p>
+        </section>
+
+        <!-- Bid History -->
+        <section class="history-section">
+          <div class="history-head">
+            <h3>Bid History</h3>
+            <span class="bm-tabular">({{ bidHistory().length }})</span>
+          </div>
+
+          <div class="history-empty bm-card" *ngIf="bidHistory().length === 0">
+            No bids yet. Be the first bidder!
+          </div>
+
+          <ul class="history-list bm-card" *ngIf="bidHistory().length > 0">
+            <li class="history-row" *ngFor="let bid of bidHistory(); let i = index">
+              <span class="bid-rank bm-tabular" [class.is-top]="i === 0">#{{ bidHistory().length - i }}</span>
+              <div class="history-meta">
+                <strong>Bid {{ bidHistory().length - i }}</strong>
+                <span>{{ bid.created_at | date:'short' }}</span>
+              </div>
+              <strong class="history-amt bm-tabular" [class.is-top]="i === 0">
+                ₹{{ +bid.amount | number:'1.0-2' }}
+              </strong>
+            </li>
+          </ul>
+        </section>
       </div>
-    </div>
+    </ng-container>
   </div>
 </ion-content>

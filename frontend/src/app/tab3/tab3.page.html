@@ -1,139 +1,184 @@
-<ion-header>
+<ion-header class="ion-no-border bm-sub-header">
   <ion-toolbar>
-    <ion-title>Sell on BidMob</ion-title>
+    <div class="sell-topbar">
+      <span class="bm-wordmark">Bid<span>Mob</span></span>
+      <span class="topbar-title">Sell Item</span>
+      <span class="topbar-spacer"></span>
+    </div>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="sell-container">
-    <div class="page-heading">
-      <span>SELLER CENTER</span>
+  <div class="sell-shell">
+    <div class="sell-hero">
+      <span class="eyebrow">SELLER CENTER</span>
       <h1>Create an Auction</h1>
-      <p>Turn your products into exciting auctions.</p>
+      <p>Submit your item for admin inspection and scheduled drop placement.</p>
     </div>
 
-    <form #listingForm="ngForm" (ngSubmit)="publish(listingForm)">
-      <div class="form-card">
-        <h2>Product Photos</h2>
-        <p>Upload a clear picture of your product.</p>
+    <form #listingForm="ngForm" (ngSubmit)="publish(listingForm)" class="sell-form">
+      <!-- Photo Upload Card -->
+      <section class="form-card bm-card">
+        <h2>Product Photo</h2>
+        <p class="card-sub">Upload a clear, well-lit photo of your item.</p>
 
-        <label class="upload-box">
+        <label class="upload-box" [class.has-photo]="!!photoPreview()">
           <img *ngIf="photoPreview()" [src]="photoPreview()!" alt="Product preview" />
 
-          <div *ngIf="!photoPreview()">
-            <span class="upload-icon">📸</span>
+          <div class="upload-placeholder" *ngIf="!photoPreview()">
+            <span class="upload-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
+              </svg>
+            </span>
             <strong>Tap to upload photo</strong>
             <small>JPG, PNG or WebP · Max 5 MB</small>
           </div>
 
           <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" hidden />
         </label>
-      </div>
+      </section>
 
-      <div class="form-card">
+      <!-- Product Details Card -->
+      <section class="form-card bm-card">
         <h2>Product Information</h2>
 
-        <label for="product-title">Product Name *</label>
-        <input
-          id="product-title"
-          name="title"
-          type="text"
-          class="form-control"
-          placeholder="e.g. Canon DSLR Camera"
-          [(ngModel)]="form.title"
-          maxlength="100"
-          required
-        />
+        <div class="field-group">
+          <label for="product-title">Product Name *</label>
+          <input
+            id="product-title"
+            name="title"
+            type="text"
+            class="bm-input"
+            placeholder="e.g. Canon DSLR Camera"
+            [(ngModel)]="form.title"
+            maxlength="100"
+            required
+          />
+        </div>
 
-        <label for="category">Category *</label>
-        <select id="category" name="category" class="form-control" [(ngModel)]="form.category" required>
-          <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
-        </select>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="category">Category *</label>
+            <select id="category" name="category" class="bm-input" [(ngModel)]="form.category" required>
+              <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+            </select>
+          </div>
 
-        <label for="condition">Product Condition *</label>
-        <select id="condition" name="condition" class="form-control" [(ngModel)]="form.condition" required>
-          <option value="New">Brand New</option>
-          <option value="Used - Like New">Like New</option>
-          <option value="Used - Good">Used - Good</option>
-          <option value="Used - Fair">Used - Fair</option>
-        </select>
+          <div class="field-group">
+            <label for="condition">Condition *</label>
+            <select id="condition" name="condition" class="bm-input" [(ngModel)]="form.condition" required>
+              <option value="New">Brand New</option>
+              <option value="Used - Like New">Like New</option>
+              <option value="Used - Good">Used - Good</option>
+              <option value="Used - Fair">Used - Fair</option>
+            </select>
+          </div>
+        </div>
 
-        <label for="description">Description *</label>
-        <textarea
-          id="description"
-          name="description"
-          class="form-control"
-          rows="4"
-          placeholder="Describe your product..."
-          [(ngModel)]="form.description"
-          required
-        >
-        </textarea>
-      </div>
+        <div class="field-group">
+          <label for="description">Description *</label>
+          <textarea
+            id="description"
+            name="description"
+            class="bm-textarea"
+            rows="4"
+            placeholder="Include authenticity details, accessories, and wear..."
+            [(ngModel)]="form.description"
+            required
+          ></textarea>
+        </div>
+      </section>
 
-      <div class="form-card">
+      <!-- Pricing & Duration Card -->
+      <section class="form-card bm-card">
         <h2>Auction Settings</h2>
 
-        <label for="price">Starting Price (₹) *</label>
-        <input
-          id="price"
-          name="startingPrice"
-          class="form-control"
-          type="number"
-          min="1"
-          step="1"
-          placeholder="Enter starting price"
-          [(ngModel)]="form.startingPrice"
-          required
-        />
+        <div class="field-row">
+          <div class="field-group">
+            <label for="price">Starting Price (₹) *</label>
+            <div class="currency-wrap">
+              <span class="currency-prefix" aria-hidden="true">₹</span>
+              <input
+                id="price"
+                name="startingPrice"
+                class="bm-input has-prefix bm-tabular"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="1200"
+                [(ngModel)]="form.startingPrice"
+                required
+              />
+            </div>
+          </div>
 
-        <p class="demo-note">
-          🛡️ An admin will inspect your product, propose a fair starting price, and set the scheduled start time for
-          your approval.
-        </p>
+          <div class="field-group">
+            <label for="duration">Duration *</label>
+            <select id="duration" name="durationHours" class="bm-input" [(ngModel)]="form.durationHours" required>
+              <option [ngValue]="1">1 Hour</option>
+              <option [ngValue]="6">6 Hours</option>
+              <option [ngValue]="12">12 Hours</option>
+              <option [ngValue]="24">24 Hours</option>
+              <option [ngValue]="48">2 Days</option>
+              <option [ngValue]="168">7 Days</option>
+            </select>
+          </div>
+        </div>
 
-        <label for="duration">Auction Duration *</label>
-        <select id="duration" name="durationHours" class="form-control" [(ngModel)]="form.durationHours" required>
-          <option [ngValue]="1">1 Hour</option>
-          <option [ngValue]="6">6 Hours</option>
-          <option [ngValue]="12">12 Hours</option>
-          <option [ngValue]="24">24 Hours</option>
-          <option [ngValue]="48">2 Days</option>
-          <option [ngValue]="168">7 Days</option>
-        </select>
-      </div>
+        <div class="verify-callout">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <p>
+            An admin will inspect your product, propose a fair starting price, and set the scheduled start time for
+            your approval.
+          </p>
+        </div>
+      </section>
 
-      <p class="success-message" *ngIf="success()">✅ {{ success() }}</p>
+      <div class="bm-banner is-success" *ngIf="success()" role="status">{{ success() }}</div>
+      <div class="bm-banner is-error" *ngIf="error()" role="alert">{{ error() }}</div>
 
-      <p class="error-message" *ngIf="error()">{{ error() }}</p>
-
-      <ion-button expand="block" type="submit" [disabled]="listingForm.invalid || !photoPreview() || saving()">
+      <ion-button
+        expand="block"
+        type="submit"
+        class="submit-btn"
+        [disabled]="listingForm.invalid || !photoPreview() || saving()"
+      >
         {{ saving() ? 'Submitting...' : 'Submit for Verification' }}
       </ion-button>
     </form>
 
-    <div class="my-listings" *ngIf="listings().length">
+    <!-- Submitted Listings -->
+    <section class="recent-listings" *ngIf="listings().length">
       <h2>My Listings</h2>
 
-      <div class="listing-card" *ngFor="let listing of listings()">
-        <img *ngIf="listing.image_url as url" [src]="imageUrl(url)" [alt]="listing.title" />
+      <div class="listing-row bm-card" *ngFor="let listing of listings()">
+        <div class="listing-thumb">
+          <img *ngIf="listing.image_url as url; else noThumb" [src]="imageUrl(url)" [alt]="listing.title" />
+          <ng-template #noThumb>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+          </ng-template>
+        </div>
 
-        <div class="photo-placeholder" *ngIf="!listing.image_url">📦</div>
-
-        <div>
+        <div class="listing-meta">
           <strong>{{ listing.title }}</strong>
-
           <p>{{ listing.category }}</p>
-
-          <span>
+          <span class="listing-price bm-tabular">
             ₹{{ (listing.starting_price ?? listing.fair_price ?? listing.expected_price) | number:'1.0-0' }}
           </span>
-
-          <p>{{ listing.auction_status || listing.status }}</p>
         </div>
-      </div>
-    </div>
 
-    <p class="demo-note">Your published listings are saved in BidMob's PostgreSQL database.</p>
+        <span class="listing-status">{{ listing.auction_status || listing.status }}</span>
+      </div>
+    </section>
   </div>
 </ion-content>

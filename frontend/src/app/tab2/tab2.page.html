@@ -1,15 +1,112 @@
-<ion-header [translucent]="true">
+<ion-header class="ion-no-border bm-sub-header">
   <ion-toolbar>
-    <ion-title> Tab 2 </ion-title>
+    <div class="explore-topbar">
+      <span class="bm-wordmark">Bid<span>Mob</span></span>
+      <span class="topbar-title">Explore</span>
+      <span class="topbar-spacer"></span>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 2</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content>
+  <div class="explore-shell">
+    <!-- Category Discovery Grid -->
+    <section class="block" *ngIf="categories().length > 0">
+      <div class="block-head">
+        <h2>Browse Categories</h2>
+        <button type="button" class="clear-btn" *ngIf="selectedCategory()" (click)="selectCategory('')">
+          Show all
+        </button>
+      </div>
 
-  <app-explore-container name="Tab 2 page"></app-explore-container>
+      <div class="cat-grid">
+        <button
+          type="button"
+          class="cat-tile bm-card"
+          *ngFor="let cat of categories()"
+          [class.active]="selectedCategory() === cat.id"
+          (click)="selectCategory(cat.id)"
+        >
+          <span class="cat-mono">{{ cat.name.charAt(0).toUpperCase() }}</span>
+          <span class="cat-name">{{ cat.name }}</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="bm-banner is-error" *ngIf="error()" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" (click)="loadExplore()">Retry</button>
+    </div>
+
+    <p class="state-msg" *ngIf="loading()" role="status">Loading curated drops...</p>
+
+    <!-- Ending Soon -->
+    <section class="block" *ngIf="!loading() && !error()">
+      <div class="block-head">
+        <h2>Ending Soon</h2>
+        <a routerLink="/tabs/tab1" class="see-all">See all</a>
+      </div>
+
+      <p class="empty-note" *ngIf="endingSoon().length === 0">No live auctions in this category yet.</p>
+
+      <div class="drop-grid" *ngIf="endingSoon().length > 0">
+        <a
+          class="drop-card bm-card"
+          *ngFor="let a of endingSoon()"
+          [routerLink]="['/tabs/tab1/auction', a.id]"
+        >
+          <div class="drop-media">
+            <img *ngIf="imageUrl(a.image_url) as img; else fallback" [src]="img" [alt]="a.title" loading="lazy" />
+            <ng-template #fallback>
+              <div class="media-fallback" aria-hidden="true">BM</div>
+            </ng-template>
+            <span class="bm-status-pill is-live pill-pos">
+              <span class="bm-live-dot" aria-hidden="true"></span>
+              LIVE
+            </span>
+          </div>
+
+          <div class="drop-body">
+            <span class="drop-cat">{{ a.category }}</span>
+            <h3>{{ a.title }}</h3>
+            <strong class="bm-tabular">₹{{ +(a.current_bid ?? a.starting_price) | number:'1.0-0' }}</strong>
+            <small class="bm-tabular">{{ a.bid_count }} bids</small>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Upcoming Verified Drops -->
+    <section class="block" *ngIf="!loading() && !error()">
+      <div class="block-head">
+        <h2>Upcoming Drops</h2>
+        <a routerLink="/tabs/tab1" class="see-all">See all</a>
+      </div>
+
+      <p class="empty-note" *ngIf="upcoming().length === 0">No upcoming verified drops scheduled right now.</p>
+
+      <div class="drop-grid" *ngIf="upcoming().length > 0">
+        <a
+          class="drop-card bm-card"
+          *ngFor="let a of upcoming()"
+          [routerLink]="['/tabs/tab1/auction', a.id]"
+        >
+          <div class="drop-media">
+            <img *ngIf="imageUrl(a.image_url) as img; else upFallback" [src]="img" [alt]="a.title" loading="lazy" />
+            <ng-template #upFallback>
+              <div class="media-fallback" aria-hidden="true">BM</div>
+            </ng-template>
+            <span class="bm-status-pill is-upcoming pill-pos">UPCOMING</span>
+          </div>
+
+          <div class="drop-body">
+            <span class="drop-cat">{{ a.category }}</span>
+            <h3>{{ a.title }}</h3>
+            <strong class="bm-tabular">₹{{ +a.starting_price | number:'1.0-0' }}</strong>
+            <small>Starts {{ a.start_at | date:'shortDate' }}</small>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
 </ion-content>

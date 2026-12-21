@@ -1,3 +1,8 @@
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -10,20 +15,20 @@
  */
 
 /* Core CSS required for Ionic components to work properly */
-@import "@ionic/angular/css/core.css";
+@import '@ionic/angular/css/core.css';
 
 /* Basic CSS for apps built with Ionic */
-@import "@ionic/angular/css/normalize.css";
-@import "@ionic/angular/css/structure.css";
-@import "@ionic/angular/css/typography.css";
-@import "@ionic/angular/css/display.css";
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
 /* Optional CSS utils that can be commented out */
-@import "@ionic/angular/css/padding.css";
-@import "@ionic/angular/css/float-elements.css";
-@import "@ionic/angular/css/text-alignment.css";
-@import "@ionic/angular/css/text-transformation.css";
-@import "@ionic/angular/css/flex-utils.css";
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
 
 /**
  * Ionic Dark Mode
@@ -34,4 +39,137 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+// @import '@ionic/angular/css/palettes/dark.system.css';
+
+/* BidMob Global Primitives */
+body {
+  font-family: var(--bm-font-sans);
+  background: var(--bm-background);
+  color: var(--bm-foreground);
+  -webkit-font-smoothing: antialiased;
+
+  :root {
+    color-scheme: light;
+  }
+
+  ion-content {
+    --background: var(--bm-background);
+    --color: var(--bm-foreground);
+  }
+}
+
+.bm-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.bm-wordmark {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--bm-foreground);
+
+  span {
+    color: var(--bm-primary);
+  }
+}
+
+/* Pulsing LIVE indicator dot */
+@keyframes bm-live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.bm-live-dot {
+  position: relative;
+  display: inline-flex;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--bm-radius-pill);
+    background: var(--bm-live);
+    animation: bm-live-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  &::after {
+    content: '';
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--bm-radius-pill);
+    background: var(--bm-live);
+  }
+}
+
+/* Status Pill (LIVE / UPCOMING) */
+.bm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--bm-radius-pill);
+  background: color-mix(in oklab, var(--bm-card) 95%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  box-shadow: var(--bm-shadow-card);
+
+  &.is-live {
+    color: var(--bm-live);
+  }
+
+  &.is-upcoming {
+    color: var(--bm-upcoming);
+  }
+}
+
+/* Countdown Pill (Normal / Urgent <15m / Upcoming) */
+.bm-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--bm-radius-pill);
+  background: var(--bm-muted);
+  color: var(--bm-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+
+  &.is-urgent {
+    background: var(--bm-urgent-soft);
+    color: var(--bm-urgent);
+  }
+
+  &.is-upcoming {
+    background: var(--bm-upcoming-soft);
+    color: var(--bm-upcoming);
+  }
+}
+
+/* Elevated Card Primitive */
+.bm-card {
+  background: var(--bm-card);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius-lg);
+  box-shadow: var(--bm-shadow-card);
+}

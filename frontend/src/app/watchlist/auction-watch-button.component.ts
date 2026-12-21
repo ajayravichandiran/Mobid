@@ -17,23 +17,82 @@ import { environment } from '../../environments/environment';
   selector: 'app-auction-watch-button',
   standalone: true,
   imports: [IonButton],
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+
+      ion-button.bm-watch-btn {
+        margin: 0;
+        height: 48px;
+        font-weight: 700;
+        font-size: 14px;
+        text-transform: none;
+        --border-radius: 12px;
+        --border-width: 1.5px;
+        --border-color: var(--bm-border);
+        --color: var(--bm-foreground);
+        --background: var(--bm-card);
+      }
+
+      ion-button.bm-watch-btn.is-notify {
+        --background: var(--bm-primary);
+        --color: var(--bm-primary-foreground);
+        --border-width: 0;
+        --box-shadow: var(--bm-shadow-cta);
+      }
+
+      ion-button.bm-watch-btn.is-alert-set {
+        --background: var(--bm-live-soft);
+        --color: var(--bm-live);
+        --border-width: 2px;
+        --border-color: var(--bm-live);
+      }
+
+      ion-button.bm-watch-btn.is-saved {
+        --background: var(--bm-urgent-soft);
+        --color: var(--bm-urgent);
+        --border-color: var(--bm-urgent);
+      }
+
+      .watch-status {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--bm-live-soft);
+        color: var(--bm-live);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .watch-status:empty {
+        display: none;
+      }
+    `,
+  ],
   template: `
     <ion-button
       expand="block"
-      fill="outline"
+      class="bm-watch-btn"
+      [fill]="upcoming && !saved() ? 'solid' : 'outline'"
+      [class.is-notify]="upcoming && !saved()"
+      [class.is-alert-set]="upcoming && saved()"
+      [class.is-saved]="!upcoming && saved()"
       [disabled]="busy() || !auctionId()"
-      (click)="toggleWatch()">
+      (click)="toggleWatch()"
+    >
       {{
         busy()
           ? 'Updating...'
           : saved()
-            ? (upcoming ? '🔔 Live Alert Set' : '❤️ Saved to Watchlist')
-            : (upcoming ? '🔔 Notify Me When Live' : '🔍 Save Auction')
+            ? (upcoming ? 'Live Alert Set' : 'Saved to Watchlist')
+            : (upcoming ? 'Notify Me When Live' : 'Save to Watchlist')
       }}
     </ion-button>
 
-    <p role="status">{{ message() }}</p>
-  `
+    <p class="watch-status" role="status">{{ message() }}</p>
+  `,
 })
 export class AuctionWatchButtonComponent implements OnInit {
   @Input() upcoming = false;

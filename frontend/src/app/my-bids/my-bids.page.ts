@@ -20,7 +20,6 @@ import { firstValueFrom } from 'rxjs';
 import {
   IonHeader,
   IonToolbar,
-  IonTitle,
   IonContent,
   IonButton
 } from '@ionic/angular';
@@ -69,7 +68,6 @@ interface MyBid {
     CommonModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton
   ]

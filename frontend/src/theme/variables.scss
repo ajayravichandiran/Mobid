@@ -1,2 +1,80 @@
 // For information on how to create your own theme, please refer to:
 // https://ionicframework.com/docs/theming/
+:root {
+  /* BidMob Design System (ported from Lovable OKLCH tokens) */
+  --bm-radius: 1rem;
+  --bm-radius-sm: calc(var(--bm-radius) - 4px);
+  --bm-radius-md: calc(var(--bm-radius) - 2px);
+  --bm-radius-lg: var(--bm-radius);
+  --bm-radius-xl: calc(var(--bm-radius) + 4px);
+  --bm-radius-pill: 9999px;
+
+  --bm-background: oklch(0.984 0.003 247.858);
+  --bm-foreground: oklch(0.208 0.042 265.755);
+  --bm-card: oklch(1 0 0);
+  --bm-card-foreground: oklch(0.208 0.042 265.755);
+
+  --bm-primary: oklch(0.546 0.245 262.881);
+  --bm-primary-foreground: oklch(1 0 0);
+  --bm-primary-soft: oklch(0.95 0.03 262);
+
+  --bm-secondary: oklch(0.968 0.007 247.896);
+  --bm-secondary-foreground: oklch(0.208 0.042 265.755);
+  --bm-muted: oklch(0.968 0.007 247.896);
+  --bm-muted-foreground: oklch(0.554 0.046 257.417);
+
+  --bm-destructive: oklch(0.637 0.237 25.331);
+  --bm-destructive-foreground: oklch(1 0 0);
+
+  --bm-live: oklch(0.696 0.17 162.48);
+  --bm-live-soft: oklch(0.96 0.045 165);
+  --bm-upcoming: oklch(0.511 0.262 276.966);
+  --bm-upcoming-soft: oklch(0.95 0.035 277);
+  --bm-warning: oklch(0.769 0.188 70.08);
+  --bm-warning-soft: oklch(0.97 0.05 85);
+  --bm-urgent: oklch(0.637 0.237 25.331);
+  --bm-urgent-soft: oklch(0.96 0.03 20);
+
+  --bm-border: oklch(0.929 0.013 255.508);
+  --bm-input: oklch(0.929 0.013 255.508);
+  --bm-ring: oklch(0.546 0.245 262.881);
+
+  --bm-font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --bm-shadow-card: 0 1px 2px color-mix(in oklab, var(--bm-foreground) 6%, transparent);
+  --bm-shadow-cta: 0 10px 24px -8px color-mix(in oklab, var(--bm-primary) 55%, transparent);
+
+  /* Ionic Framework Mappings */
+  --ion-font-family: var(--bm-font-sans);
+  --ion-background-color: var(--bm-background);
+  --ion-text-color: var(--bm-foreground);
+  --ion-card-background: var(--bm-card);
+  --ion-border-color: var(--bm-border);
+
+  --ion-toolbar-background: color-mix(in oklab, var(--bm-background) 92%, transparent);
+  --ion-toolbar-color: var(--bm-foreground);
+  --ion-toolbar-border-color: var(--bm-border);
+
+  --ion-tab-bar-background: color-mix(in oklab, var(--bm-card) 96%, transparent);
+  --ion-tab-bar-border-color: var(--bm-border);
+  --ion-tab-bar-color: var(--bm-muted-foreground);
+  --ion-tab-bar-color-selected: var(--bm-primary);
+
+  --ion-color-primary: #2563eb;
+  --ion-color-primary-rgb: 37, 99, 235;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1d4ed8;
+  --ion-color-primary-tint: #3b82f6;
+
+  --ion-color-success: #10b981;
+  --ion-color-success-rgb: 16, 185, 129;
+  --ion-color-success-contrast: #ffffff;
+
+  --ion-color-warning: #f59e0b;
+  --ion-color-warning-rgb: 245, 158, 11;
+  --ion-color-warning-contrast: #0f172a;
+
+  --ion-color-danger: #ef4444;
+  --ion-color-danger-rgb: 239, 68, 68;
+  --ion-color-danger-contrast: #ffffff;
+}

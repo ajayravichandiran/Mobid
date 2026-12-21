@@ -5,7 +5,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonTitle, IonButtons,IonButton, IonBackButton, IonContent } from '@ionic/angular';
 
 type OrderView = 'purchases' | 'sales';
 
@@ -35,7 +35,7 @@ interface OrdersResponse {
   templateUrl: './orders.page.html',
   styleUrls: ['./orders.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent],
+  imports: [CommonModule, IonHeader, IonToolbar, IonTitle,IonButton, IonButtons, IonBackButton, IonContent],
 })
 export class OrdersPage {
   private readonly http = inject(HttpClient);

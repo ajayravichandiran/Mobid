@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonContent, IonButton } from '@ionic/angular';
 
 interface SellerListing {
   id: string;
@@ -23,7 +23,7 @@ interface SellerListing {
   selector: 'app-tab3',
   templateUrl: 'tab3.page.html',
   styleUrls: ['tab3.page.scss'],
-  imports: [CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonButton],
+  imports: [CommonModule, FormsModule, IonHeader, IonToolbar, IonContent, IonButton],
 })
 export class Tab3Page {
   private http = inject(HttpClient);

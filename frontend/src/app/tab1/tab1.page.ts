@@ -59,11 +59,7 @@ interface AuctionRow {
     RouterLink,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
-    IonSearchbar,
-    IonButton,
-    IonButtons,
     IonIcon,
     IonBadge,
   ],
@@ -314,5 +310,10 @@ export class Tab1Page implements OnInit, OnDestroy {
     const secs = seconds % 60;
 
     return `${hours}h ${minutes}m ${secs}s`;
+  }
+
+  isUrgent(endsAt: number): boolean {
+    const remaining = endsAt - this.now();
+    return remaining > 0 && remaining < 15 * 60 * 1000;
   }
 }

@@ -1,27 +1,25 @@
 
 <ion-content>
-  <div class="auth-container">
-
+  <div class="auth-shell">
     <div class="brand">
-      <div class="brand-icon">🔨</div>
-      <h1>Bid<span>Mob</span></h1>
-      <p>Discover. Bid. Win.</p>
+      <img src ="assets/MobidLogo.svg"
+      alt ="Mobid"
+      class="brand-logo"
+      />
     </div>
 
-    <div class="auth-card">
-      <h2>
-        {{ mode() === 'login' ? 'Welcome Back!' : 'Create Account' }}
-      </h2>
+    <div class="auth-card bm-card">
+      <h2>{{ mode() === 'login' ? 'Welcome Back!' : 'Create Account' }}</h2>
 
       <p class="subtitle">
-        {{ mode() === 'login'
-          ? 'Log in to continue your bidding journey.'
-          : 'Join BidMob and start bidding today.' }}
+        {{
+          mode() === 'login'
+            ? 'Log in to continue your bidding journey.'
+            : 'Join BidMob and start bidding today.'
+        }}
       </p>
 
-      <form #authForm="ngForm"
-            (ngSubmit)="submit(authForm)">
-
+      <form #authForm="ngForm" (ngSubmit)="submit(authForm)">
         <div class="field" *ngIf="mode() === 'register'">
           <label for="name">Full Name</label>
           <input
@@ -33,7 +31,8 @@
             minlength="2"
             maxlength="100"
             autocomplete="name"
-            required />
+            required
+          />
         </div>
 
         <div class="field">
@@ -46,7 +45,8 @@
             [(ngModel)]="form.email"
             autocomplete="email"
             email
-            required />
+            required
+          />
         </div>
 
         <div class="field">
@@ -57,48 +57,33 @@
             type="password"
             placeholder="Enter your password"
             [(ngModel)]="form.password"
-            [autocomplete]="mode() === 'login'
-              ? 'current-password' : 'new-password'"
+            [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
             [minlength]="mode() === 'register' ? 10 : null"
-            required />
+            required
+          />
         </div>
 
-        <p class="error" *ngIf="error()">
-          {{ error() }}
-        </p>
-
-        <p class="success" *ngIf="success()">
-          {{ success() }}
-        </p>
+        <p class="bm-banner is-error" *ngIf="error()" role="alert">{{ error() }}</p>
+        <p class="bm-banner is-success" *ngIf="success()" role="status">{{ success() }}</p>
 
         <ion-button
           expand="block"
           type="submit"
-          [disabled]="authForm.invalid || loading()">
-          {{ loading() ? 'Please wait...' :
-             mode() === 'login' ? 'Login' : 'Create Account' }}
+          class="auth-submit"
+          [disabled]="authForm.invalid || loading()"
+        >
+          {{ loading() ? 'Please wait...' : mode() === 'login' ? 'Login' : 'Create Account' }}
         </ion-button>
-
       </form>
 
       <p class="switch">
-        {{ mode() === 'login'
-          ? "Don't have an account?"
-          : 'Already have an account?' }}
-
-        <button
-          type="button"
-          (click)="changeMode(
-            mode() === 'login' ? 'register' : 'login'
-          )">
+        {{ mode() === 'login' ? "Don't have an account?" : 'Already have an account?' }}
+        <button type="button" (click)="changeMode(mode() === 'login' ? 'register' : 'login')">
           {{ mode() === 'login' ? 'Sign Up' : 'Login' }}
         </button>
       </p>
     </div>
 
-    <p class="footer">
-      Secure bidding starts here.
-    </p>
-
+    <p class="footer">Secure bidding starts here.</p>
   </div>
 </ion-content>

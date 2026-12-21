@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonContent, IonButton } from '@ionic/angular';
 import { AuthService } from '../core/services/auth.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -11,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton],
+  imports: [IonHeader, IonToolbar, IonContent, IonButton],
 })
 export class ProfilePage {
   private auth = inject(AuthService);

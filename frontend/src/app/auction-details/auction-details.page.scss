@@ -1,154 +1,486 @@
+ion-header.bm-sub-header {
+  ion-toolbar {
+    --background: color-mix(in oklab, var(--bm-background) 92%, transparent);
+    border-bottom: 1px solid var(--bm-border);
+    backdrop-filter: blur(12px);
+  }
 
-ion-content {
-  --background: #f5f7fb;
-}
-
-.container {
-  padding: 16px;
-  padding-bottom: 40px;
-}
-
-.product-image {
-  height: 240px;
-  background: linear-gradient(135deg, #dbeafe, #eff6ff);
-  border-radius: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 100px;
-}
-
-.product-info {
-  padding: 20px 0;
-
-  .category {
-    color: #2563eb;
-    font-size: 12px;
+  ion-title {
+    font-size: 16px;
     font-weight: 700;
+  }
+}
+
+.room-shell {
+  max-width: 460px;
+  margin: 0 auto;
+  padding-bottom: 44px;
+}
+
+.state-msg {
+  text-align: center;
+  padding: 40px 16px;
+  font-size: 14px;
+  color: var(--bm-muted-foreground);
+  margin: 0;
+}
+
+.hero-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--bm-muted);
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bm-muted-foreground);
+  }
+
+  .hero-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .condition-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--bm-radius-pill);
+    background: color-mix(in oklab, var(--bm-foreground) 85%, transparent);
+    color: var(--bm-background);
+    font-size: 11px;
+    font-weight: 700;
+  }
+}
+
+.room-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title-block {
+  .item-cat {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bm-muted-foreground);
   }
 
   h1 {
-    font-size: 24px;
+    margin: 4px 0 6px;
+    font-size: 21px;
     font-weight: 800;
-    color: #111827;
-    margin: 8px 0;
+    line-height: 1.2;
+    color: var(--bm-foreground);
   }
 
-  p {
-    color: #6b7280;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-}
-
-.bid-card {
-  background: #172554;
-  color: white;
-  padding: 22px;
-  border-radius: 18px;
-
-  span {
+  .item-desc {
+    margin: 0 0 10px;
     font-size: 13px;
-    color: #bfdbfe;
-  }
-
-  h2 {
-    font-size: 32px;
-    font-weight: 800;
-    margin: 12px 0;
-  }
-
-  .timer {
-    display: inline-block;
-    background: #334c92;
-    padding: 9px 14px;
-    border-radius: 8px;
-    font-weight: 600;
+    line-height: 1.45;
+    color: var(--bm-muted-foreground);
   }
 }
 
-.bid-section,
-.history {
-  background: white;
-  border-radius: 18px;
-  padding: 20px;
-  margin-top: 18px;
+.seller-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--bm-radius-pill);
+  border: 1px solid var(--bm-border);
+  background: var(--bm-card);
+  color: var(--bm-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
 
-  h3 {
-    font-size: 17px;
-    font-weight: 700;
-    color: #111827;
+  svg:first-child {
+    color: var(--bm-primary);
+  }
+
+  .chev {
+    color: var(--bm-muted-foreground);
   }
 }
 
-.bid-section {
-  p {
-    color: #6b7280;
-    font-size: 13px;
-    margin-bottom: 18px;
+/* Price & Countdown Card */
+.price-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.price-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.price-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bm-muted-foreground);
+}
+
+.price-val {
+  margin-top: 2px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--bm-foreground);
+}
+
+.price-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.socket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--bm-radius-pill);
+  background: var(--bm-muted);
+  color: var(--bm-muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+
+  &.is-online {
+    background: var(--bm-live-soft);
+    color: var(--bm-live);
+  }
+}
+
+.bid-total {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bm-muted-foreground);
+}
+
+/* Upcoming Verified Callout */
+.schedule-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--bm-radius-lg);
+  border: 1px solid color-mix(in oklab, var(--bm-upcoming) 30%, transparent);
+  background: var(--bm-upcoming-soft);
+
+  svg {
+    color: var(--bm-upcoming);
+    flex-shrink: 0;
+    margin-top: 2px;
   }
 
   strong {
-    color: #2563eb;
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--bm-upcoming);
   }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--bm-muted-foreground);
+  }
+}
+
+/* Live Bidding Panel */
+.bid-panel {
+  padding: 16px;
+  border-radius: var(--bm-radius-lg);
+  border: 1px solid var(--bm-border);
+  background: var(--bm-primary-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .bid-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .min-next {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--bm-primary);
+    }
+  }
+
+  .rule-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--bm-muted-foreground);
+  }
+
+  .rule-error {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--bm-urgent);
+
+    button {
+      margin-left: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--bm-primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+}
+
+.custom-bid-field {
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--bm-foreground);
+    margin-bottom: 6px;
+  }
+
+  .currency-input-wrap {
+    position: relative;
+  }
+
+  .currency-prefix {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-weight: 700;
+    color: var(--bm-muted-foreground);
+  }
+
+  .bid-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 12px 0 28px;
+    border-radius: 12px;
+    border: 1px solid var(--bm-border);
+    background: var(--bm-card);
+    color: var(--bm-foreground);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    outline: none;
+
+    &:focus {
+      border-color: var(--bm-primary);
+    }
+  }
+}
+
+.pending-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bm-warning-soft);
+  color: var(--bm-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bid-actions {
+  display: grid;
+  gap: 8px;
 
   ion-button {
-    --background: #2563eb;
+    margin: 0;
+    height: 46px;
+    font-weight: 700;
+    text-transform: none;
     --border-radius: 12px;
-    height: 48px;
+  }
+
+  .bid-primary-btn {
+    --box-shadow: var(--bm-shadow-cta);
+  }
+
+  .bid-outline-btn {
+    --background: var(--bm-card);
+  }
+}
+
+.validation-note {
+  font-size: 11px;
+  color: var(--bm-muted-foreground);
+  text-align: center;
+}
+
+.bm-banner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+
+  &.is-success {
+    background: var(--bm-live-soft);
+    color: var(--bm-live);
+  }
+
+  &.is-error {
+    background: var(--bm-urgent-soft);
+    color: var(--bm-urgent);
+  }
+}
+
+.closed-note {
+  margin: 0;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bm-muted-foreground);
+}
+
+.result-card {
+  padding: 16px;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
     font-weight: 700;
   }
 
-  small {
-    display: block;
+  .result-sub {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    color: var(--bm-muted-foreground);
+  }
+
+  .result-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--bm-live);
+  }
+}
+
+/* Bid History */
+.history-section {
+  .history-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 8px;
+
+    h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--bm-muted-foreground);
+    }
+  }
+
+  .history-empty {
+    padding: 18px;
     text-align: center;
-    color: #9ca3af;
-    margin-top: 10px;
+    font-size: 13px;
+    color: var(--bm-muted-foreground);
   }
-}
 
-.history-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 14px 0;
-  border-bottom: 1px solid #f3f4f6;
-  color: #374151;
-  font-size: 13px;
-
-  strong {
-    color: #111827;
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
   }
-}
 
-.product-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 20px;
-}
+  .history-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
 
-.socket-state {
-  color: #bfdbfe;
-  font-size: 12px;
-  margin-top: 15px;
-}
+    & + .history-row {
+      border-top: 1px solid var(--bm-border);
+    }
+  }
 
-.bid-success {
-  color: #16a34a;
-  font-size: 13px;
-  font-weight: 600;
-  margin-top: 14px;
-}
+  .bid-rank {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--bm-radius-pill);
+    background: var(--bm-muted);
+    color: var(--bm-foreground);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 
-.bid-error {
-  color: #dc2626;
-  font-size: 13px;
-  font-weight: 600;
-  margin-top: 14px;
-}
+    &.is-top {
+      background: var(--bm-primary);
+      color: var(--bm-primary-foreground);
+    }
+  }
 
-.history-item p {
-  color: #6b7280;
-  font-size: 11px;
-  margin: 5px 0 0;
+  .history-meta {
+    min-width: 0;
+    flex: 1;
+
+    strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--bm-muted-foreground);
+    }
+  }
+
+  .history-amt {
+    font-size: 14px;
+    font-weight: 700;
+
+    &.is-top {
+      color: var(--bm-live);
+    }
+  }
 }
