@@ -26,6 +26,14 @@ ion-header.bm-home-header {
     font-size: 24px;
     font-weight: 800;
   }
+  .home-logo-mark {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+
 
   .brand-tagline {
     font-size: 11px;
@@ -552,23 +560,6 @@ ion-header.bm-home-header {
   justify-content: space-between;
 }
 
-.brand-lockup {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-
-  .bm-wordmark {
-    font-size: 24px;
-    font-weight: 800;
-  }
-
-  .brand-tagline {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--bm-muted-foreground);
-    margin-top: 2px;
-  }
-}
 
 .notif-btn {
   position: relative;

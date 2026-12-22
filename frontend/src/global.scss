@@ -173,3 +173,19 @@ body {
   border-radius: var(--bm-radius-lg);
   box-shadow: var(--bm-shadow-card);
 }
+
+.bm-brand-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bm-logo-mark {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+

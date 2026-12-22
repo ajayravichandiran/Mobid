@@ -1,7 +1,11 @@
 <ion-header class="ion-no-border bm-sub-header">
   <ion-toolbar>
     <div class="explore-topbar">
-      <span class="bm-wordmark">Bid<span>Mob</span></span>
+      <span class="bm-brand-inline">
+        <img src="assets/logo_mark.svg" alt="" class="bm-logo-mark" aria-hidden="true" />
+        
+      </span>
+
       <span class="topbar-title">Explore</span>
       <span class="topbar-spacer"></span>
     </div>
@@ -50,11 +54,7 @@
       <p class="empty-note" *ngIf="endingSoon().length === 0">No live auctions in this category yet.</p>
 
       <div class="drop-grid" *ngIf="endingSoon().length > 0">
-        <a
-          class="drop-card bm-card"
-          *ngFor="let a of endingSoon()"
-          [routerLink]="['/tabs/tab1/auction', a.id]"
-        >
+        <a class="drop-card bm-card" *ngFor="let a of endingSoon()" [routerLink]="['/tabs/tab1/auction', a.id]">
           <div class="drop-media">
             <img *ngIf="imageUrl(a.image_url) as img; else fallback" [src]="img" [alt]="a.title" loading="lazy" />
             <ng-template #fallback>
@@ -86,11 +86,7 @@
       <p class="empty-note" *ngIf="upcoming().length === 0">No upcoming verified drops scheduled right now.</p>
 
       <div class="drop-grid" *ngIf="upcoming().length > 0">
-        <a
-          class="drop-card bm-card"
-          *ngFor="let a of upcoming()"
-          [routerLink]="['/tabs/tab1/auction', a.id]"
-        >
+        <a class="drop-card bm-card" *ngFor="let a of upcoming()" [routerLink]="['/tabs/tab1/auction', a.id]">
           <div class="drop-media">
             <img *ngIf="imageUrl(a.image_url) as img; else upFallback" [src]="img" [alt]="a.title" loading="lazy" />
             <ng-template #upFallback>
