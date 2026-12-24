@@ -1,7 +1,7 @@
 <ion-content>
   <div class="auth-shell">
     <div class="brand">
-      <img src="assets/logo_mark.svg" alt="BidMob logo" class="brand-logo" />
+      <img src="assets/logo_mark.svg" alt="MoBid logo" class="brand-logo" />
       <h1 class="bm-wordmark">Mo<span>Bid</span></h1>
       <p>Discover. Bid. Win.</p>
     </div>
@@ -10,7 +10,7 @@
       <h2>{{ mode() === 'login' ? 'Welcome Back!' : 'Create Account' }}</h2>
 
       <p class="subtitle">
-        {{ mode() === 'login' ? 'Log in to continue your bidding journey.' : 'Join BidMob and start bidding today.' }}
+        {{ mode() === 'login' ? 'Log in to continue your bidding journey.' : 'Join MoBid and start bidding today.' }}
       </p>
 
       <form #authForm="ngForm" (ngSubmit)="submit(authForm)">

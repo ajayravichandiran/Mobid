@@ -140,7 +140,7 @@
           </p>
 
           <p class="rule-note bm-tabular" *ngIf="minimumIncrementAmount() as increment">
-            BidMob Minimum Increment: ₹{{ +increment | number:'1.0-2' }}
+            MoBid Minimum Increment: ₹{{ +increment | number:'1.0-2' }}
           </p>
 
           <div class="custom-bid-field" *ngIf="isOpen(item)">
@@ -212,7 +212,7 @@
             {{ bidMessage() }}
           </p>
 
-          <small class="validation-note">Your bid amount will be validated by the BidMob server.</small>
+          <small class="validation-note">Your bid amount will be validated by the MoBid server.</small>
         </section>
 
         <!-- Closed Notice -->

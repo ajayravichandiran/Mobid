@@ -180,7 +180,7 @@ export class AdminBidPoliciesPage implements OnInit {
       return;
     }
     const confirmed = window.confirm(
-      'Schedule a NEW BidMob policy version? Once the effective time is reached, ' +
+      'Schedule a NEW MoBid policy version? Once the effective time is reached, ' +
       'this policy will automatically apply to live bids and new auctions.',
     );
     if (!confirmed) return;

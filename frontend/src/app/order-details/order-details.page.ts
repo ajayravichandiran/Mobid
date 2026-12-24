@@ -502,7 +502,7 @@ export class OrderDetailsPage {
         key: gateway.keyId,
         amount: gateway.amountPaise,
         currency: 'INR',
-        name: 'BidMob',
+        name: 'MoBid',
         description: `Test payment for ${item.product_title}`,
         order_id: gateway.gatewayOrderId,
 
