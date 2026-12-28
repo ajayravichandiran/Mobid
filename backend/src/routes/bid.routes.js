@@ -199,7 +199,7 @@ router.post("/:id/bids", bidLimiter, requireAuth, async (req, res) => {
     }
 
     if (amount < minimum) {
-      return await reject(409, `Minimum bid is ₹${formatMoney(minimum)}`);
+      return await reject(409, `Minimum bid is \u20B9${formatMoney(minimum)}`);
     }
 
     const bidAmount = formatMoney(amount);
@@ -252,7 +252,7 @@ router.post("/:id/bids", bidLimiter, requireAuth, async (req, res) => {
           previousLeaderId,
           id,
           "You were outbid!",
-          `Another buyer placed a higher bid of ₹${bidAmount}.`,
+          `Another buyer placed a higher bid of \u20B9${bidAmount}.`,
           `outbid:${bidResult.rows[0].id}`,
         ],
       );

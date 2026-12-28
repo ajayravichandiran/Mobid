@@ -37,3 +37,10 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 backend/uploads/*
+frontend/android/local.properties
+frontend/android/app/build/
+playwright-report/
+test-results/
+frontend/maestro/*.png
+frontend/maestro/hierarchy.txt
+frontend/mobid-*.png

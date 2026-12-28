@@ -7,7 +7,15 @@ import pg from 'pg';
 
 // Fail closed: only the dedicated test PostgreSQL listener can be reached.
 const config = Object.freeze({ host: '127.0.0.1', port: 59487, user: 'bidmob_test_runner', database: 'bidmob_test', connectionTimeoutMillis: 3000 });
-const expectedDirectory = path.resolve(import.meta.dirname, '../../qa-postgres/data').toLowerCase();
+const expectedDirectory = path.resolve(
+  process.env.CI === 'true' && process.env.QA_POSTGRES_DATA_DIR
+    ? process.env.QA_POSTGRES_DATA_DIR
+    : path.resolve(import.meta.dirname, '../../qa-postgres/data'),
+).toLowerCase();
+const expectedServerPort =
+  process.env.CI === 'true' && process.env.QA_POSTGRES_SERVER_PORT
+    ? process.env.QA_POSTGRES_SERVER_PORT
+    : String(config.port);
 const originalConnect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function (...args) {
   const options = args[0];
@@ -26,7 +34,7 @@ async function verifiedConnection(useSchema = true) {
   await client.connect();
   try {
     const row = (await client.query("SELECT current_database() AS db, current_setting('data_directory') AS dir, current_setting('port') AS port, current_user AS username")).rows[0];
-    if (row.db !== 'bidmob_test' || row.username !== config.user || row.port !== String(config.port) || path.resolve(row.dir).toLowerCase() !== expectedDirectory) throw new Error('Unrecognized database cluster');
+    if (row.db !== 'bidmob_test' || row.username !== config.user || row.port !== expectedServerPort || path.resolve(row.dir).toLowerCase() !== expectedDirectory) throw new Error('Unrecognized database cluster');
     if (useSchema) await client.query(`SET search_path TO "${schema}"`);
     clients.add(client);
     client.release = () => { clients.delete(client); void client.end(); };

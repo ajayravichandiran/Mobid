@@ -1,11 +1,12 @@
 
 ion-tab-bar.bm-tab-bar {
+  --bm-tab-safe-area-bottom: var(--ion-safe-area-bottom, 0px);
   --background: color-mix(in oklab, var(--bm-card) 96%, transparent);
   --border: 1px solid var(--bm-border);
   --color: var(--bm-muted-foreground);
   --color-selected: var(--bm-primary);
-  height: 64px;
-  padding: 0 6px env(safe-area-inset-bottom);
+  height: calc(64px + var(--bm-tab-safe-area-bottom));
+  padding: 0 6px var(--bm-tab-safe-area-bottom);
   backdrop-filter: blur(12px);
   contain: none;
   overflow: visible;

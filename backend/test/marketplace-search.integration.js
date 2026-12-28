@@ -5,10 +5,19 @@ import pg from 'pg';
 
 // Connect only to the dedicated QA cluster and verify its disk identity before writes.
 const config = { host: '127.0.0.1', port: 59487, user: 'bidmob_test_runner', database: 'bidmob_test', connectionTimeoutMillis: 3000 };
+const expectedDirectory = path.resolve(
+  process.env.CI === 'true' && process.env.QA_POSTGRES_DATA_DIR
+    ? process.env.QA_POSTGRES_DATA_DIR
+    : path.resolve(import.meta.dirname, '../../qa-postgres/data'),
+).toLowerCase();
+const expectedServerPort =
+  process.env.CI === 'true' && process.env.QA_POSTGRES_SERVER_PORT
+    ? process.env.QA_POSTGRES_SERVER_PORT
+    : String(config.port);
 const client = new pg.Client(config);
 await client.connect();
 const identity = (await client.query("SELECT current_database() AS db, current_setting('data_directory') AS dir, current_setting('port') AS port, current_user AS username")).rows[0];
-if (identity.db !== config.database || identity.port !== String(config.port) || identity.username !== config.user || path.resolve(identity.dir).toLowerCase() !== path.resolve(import.meta.dirname, '../../qa-postgres/data').toLowerCase()) {
+if (identity.db !== config.database || identity.port !== expectedServerPort || identity.username !== config.user || path.resolve(identity.dir).toLowerCase() !== expectedDirectory) {
   await client.end(); throw new Error('Refusing unrecognized PostgreSQL cluster');
 }
 process.env.PGDATABASE = 'bidmob_mock_only';

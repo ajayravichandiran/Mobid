@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bidmob_test
+          POSTGRES_USER: bidmob_test_runner
+          POSTGRES_PASSWORD: ci-only-dummy-password
+        ports:
+          - 5432:5432
+          - 59487:5432
+        options: >-
+          --health-cmd "pg_isready -U bidmob_test_runner -d bidmob_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: bidmob_test_runner
+      PGPASSWORD: ci-only-dummy-password
+      PGDATABASE: bidmob_test
+      DATABASE_URL: postgresql://bidmob_test_runner:ci-only-dummy-password@localhost:5432/bidmob_test
+      JWT_SECRET: ci-only-dummy-jwt-secret-for-automated-tests-not-production
+      API_URL: http://127.0.0.1:5000
+      PORT: 5000
+      QA_POSTGRES_DATA_DIR: /var/lib/postgresql/data
+      QA_POSTGRES_SERVER_PORT: 5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.13.0
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Initialize PostgreSQL schema
+        run: |
+          set -euo pipefail
+          sed \
+            -e '/^\\restrict /d' \
+            -e '/^\\unrestrict /d' \
+            -e '/^SET transaction_timeout = 0;/d' \
+            backend/sql/001_initial_schema.sql |
+            psql "$DATABASE_URL" --set ON_ERROR_STOP=1
+          for schema_file in \
+            backend/sql/002_order_shipping_addresses.sql \
+            backend/sql/003_product_verification_and_scheduling.sql \
+            backend/sql/step-40-7-bid-policies.sql; do
+            psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file "$schema_file"
+          done
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
+      - name: Run backend integration and Socket.IO checks
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          npm run seed:live
+          node src/server.js > "$RUNNER_TEMP/mobid-backend.log" 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" 2>/dev/null || true; wait "$backend_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5000/api/health >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$backend_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/mobid-backend.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:5000/api/health >/dev/null
+          npm run test:integration
+          npm run seed:live
+          npm run test:socket
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.13.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Type-check Playwright specs
+        working-directory: frontend
+        run: npm run typecheck:e2e
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build

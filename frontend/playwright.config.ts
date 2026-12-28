@@ -4,6 +4,7 @@ const baseURL = 'http://localhost:4200';
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: '**/isolated/**',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -13,6 +14,10 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
+    {
+      name: 'Desktop Chrome',
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'Mobile Chrome',
       use: { ...devices['Pixel 7'] },

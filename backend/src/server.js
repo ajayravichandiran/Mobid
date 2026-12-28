@@ -28,10 +28,14 @@ import adminRoutes from './routes/admin.routes.js';
 const app = express();
 
 const httpServer = createServer(app);
-
+const allowedOrigins = [
+  "http://localhost:8100", // Browser (ng serve / ionic serve)
+  "http://localhost",      // Android APK (your current capacitor.config.ts)
+  "https://localhost",     // Android APK if you switch androidScheme to https
+];
 const io = new Server(httpServer, {
   cors: {
-    origin: "http://localhost:8100",
+    origin: allowedOrigins,
   },
 });
 
@@ -118,7 +122,7 @@ const PORT = Number(process.env.PORT || 5000);
 
 app.use(
   cors({
-    origin: "http://localhost:8100",
+    origin: allowedOrigins,
   }),
 );
 
@@ -193,7 +197,8 @@ async function startServer() {
   try {
     await pool.query("SELECT 1");
 
-    httpServer.listen(PORT, "127.0.0.1", () => {
+    httpServer.listen(PORT, () => {
+
       console.log(`BidMob server running at http://localhost:${PORT}`);
 
       console.log("PostgreSQL connected successfully!");

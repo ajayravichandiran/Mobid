@@ -1,0 +1,20 @@
+﻿appId: com.mobid.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Discover. Bid. Win."
+    timeout: 15000
+- assertVisible: "Collectibles"
+- assertVisible: "Live Auctions"
+- tapOn: "Upcoming Auctions"
+- waitForAnimationToEnd
+- tapOn: "Live Auctions"
+- waitForAnimationToEnd
+- tapOn: "Collectibles"
+- tapOn: "All"
+- tapOn: "Profile"
+- waitForAnimationToEnd
+- takeScreenshot: mobid-profile
+- tapOn: "Home"
+- assertVisible: "Live Auctions"
+- takeScreenshot: mobid-home-verified

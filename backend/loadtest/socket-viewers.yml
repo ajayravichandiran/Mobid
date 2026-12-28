@@ -1,0 +1,21 @@
+﻿config:
+  target: "http://localhost:5000"
+  socketio:
+    transports: ["websocket"]
+    extraHeaders:
+      Origin: "http://localhost:8100"
+  phases:
+    - duration: 20
+      arrivalRate: 3
+      name: "Ramp up concurrent auction viewers"
+scenarios:
+  - name: "Join live auction room and hold connection"
+    engine: socketio
+    flow:
+      - emit:
+          channel: "auction:join"
+          data: "{{ $processEnvironment.AUCTION_ID }}"
+      - think: 15
+      - emit:
+          channel: "auction:leave"
+          data: "{{ $processEnvironment.AUCTION_ID }}"
