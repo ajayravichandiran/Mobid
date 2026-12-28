@@ -1,6 +1,7 @@
 import marketplaceRoutes from "./routes/marketplace.routes.js";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import "dotenv/config";
 import pool from "./db.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -24,15 +25,24 @@ import {
 } from './jobs/watchlist-reminders.js';
 import bidPolicyAdminRoutes from "./routes/bid-policy-admin.routes.js";
 import adminRoutes from './routes/admin.routes.js';
+import { resolveAllowedOrigins } from "./config/cors.js";
+import { validateProductionConfig } from "./config/production-config.js";
 
+const allowedOrigins = resolveAllowedOrigins();
 const app = express();
 
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
+
 const httpServer = createServer(app);
-const allowedOrigins = [
-  "http://localhost:8100", // Browser (ng serve / ionic serve)
-  "http://localhost",      // Android APK (your current capacitor.config.ts)
-  "https://localhost",     // Android APK if you switch androidScheme to https
-];
 const io = new Server(httpServer, {
   cors: {
     origin: allowedOrigins,
@@ -167,12 +177,14 @@ app.get("/", (req, res) => {
   res.send("BidMob Backend is Running!");
 });
 
-app.get("/api/health", async (req, res) => {
+async function healthCheck(req, res) {
   try {
     const result = await pool.query("SELECT current_database() AS database");
 
     res.json({
       success: true,
+      status: "ok",
+      service: "bidmob-api",
       message: "BidMob API and PostgreSQL connected!",
       database: result.rows[0].database,
     });
@@ -181,12 +193,27 @@ app.get("/api/health", async (req, res) => {
 
     res.status(503).json({
       success: false,
+      status: "unavailable",
       message: "Database connection failed",
     });
   }
-});
+}
+
+app.get(["/health", "/api/health"], healthCheck);
+
+let stopWatchlistReminderWorker = () => {};
+let stopAuctionCloser = () => {};
+let shuttingDown = false;
 
 async function startServer() {
+  try {
+    validateProductionConfig(process.env);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+    return;
+  }
+
   if (
     !process.env.JWT_SECRET ||
     Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32
@@ -203,13 +230,58 @@ async function startServer() {
 
       console.log("PostgreSQL connected successfully!");
 
-      startWatchlistReminderWorker(io);
-      startAuctionCloser(io);
+      stopWatchlistReminderWorker = startWatchlistReminderWorker(io);
+      stopAuctionCloser = startAuctionCloser(io);
     });
   } catch (error) {
     console.error("PostgreSQL connection failed:", error.message);
     process.exit(1);
   }
 }
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}; shutting down gracefully.`);
+
+  stopWatchlistReminderWorker();
+  stopAuctionCloser();
+
+  const timeout = setTimeout(() => {
+    console.error("Graceful shutdown timed out.");
+    process.exit(1);
+  }, 15_000);
+
+  let shutdownError;
+  try {
+    // Socket.IO closes its attached HTTP server and connected clients.
+    await io.close();
+  } catch (error) {
+    shutdownError = error;
+  }
+
+  try {
+    await pool.end();
+  } catch (error) {
+    if (!shutdownError) shutdownError = error;
+  }
+
+  clearTimeout(timeout);
+  if (shutdownError) {
+    console.error("Graceful shutdown failed:", shutdownError.message);
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log("HTTP, Socket.IO, and PostgreSQL connections closed.");
+}
+
+process.once("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
+
+process.once("SIGINT", () => {
+  void shutdown("SIGINT");
+});
 
 startServer();

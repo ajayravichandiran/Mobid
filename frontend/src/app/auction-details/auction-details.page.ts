@@ -8,6 +8,7 @@ import { io, Socket } from 'socket.io-client';
 import { AuctionWatchButtonComponent } from '../watchlist/auction-watch-button.component';
 import { IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../environments/environment';
 
 interface Auction {
   id: string;
@@ -68,7 +69,7 @@ export class AuctionDetailsPage implements OnInit, OnDestroy {
   private viewRecorded = false;
   private viewIdentity?: ReturnType<RecentlyViewedService['captureIdentity']>;
 
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = environment.apiUrl;
   private socket?: Socket;
   private timer?: ReturnType<typeof setInterval>;
 

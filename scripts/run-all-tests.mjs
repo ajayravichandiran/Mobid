@@ -60,6 +60,38 @@ async function backendIsListening() {
   return (await canConnect('localhost')) || (await canConnect('127.0.0.1'));
 }
 
+async function checkBackendHealth() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+
+  try {
+    const response = await fetch(`${apiUrl}/health`, {
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { ready: false, reason: `/health returned HTTP ${response.status}` };
+    }
+
+    const health = await response.json();
+    if (
+      health?.success !== true ||
+      health?.status !== 'ok' ||
+      health?.service !== 'bidmob-api'
+    ) {
+      return { ready: false, reason: 'health response is stale or incompatible' };
+    }
+
+    return { ready: true };
+  } catch (error) {
+    return {
+      ready: false,
+      reason: error instanceof Error ? error.message : 'health request failed',
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function startBackend() {
   console.log('\nBackend is not listening on localhost:5000; starting it for integration checks.');
   const child = spawn(process.execPath, ['src/server.js'], {
@@ -79,7 +111,7 @@ async function startBackend() {
         `Backend exited before becoming ready${result.signal ? ` (${result.signal})` : ` with code ${result.code}`}`,
       );
     }
-    if (await backendIsListening()) return child;
+    if ((await checkBackendHealth()).ready) return child;
     await delay(500);
   }
 
@@ -111,7 +143,15 @@ async function main() {
   try {
     console.log('\n=== Backend unit and Supertest integration ===');
     await runNpm(backendDir, ['test']);
-    if (!(await backendIsListening())) {
+    if (await backendIsListening()) {
+      const health = await checkBackendHealth();
+      if (!health.ready) {
+        throw new Error(
+          `Port 5000 is occupied by a stale or unhealthy backend (${health.reason}). Stop that process and rerun test:all.`,
+        );
+      }
+      console.log('Existing backend passed the /health compatibility check.');
+    } else {
       ownedBackend = await startBackend();
     }
     await runNpm(backendDir, ['run', 'test:integration'], { API_URL: apiUrl });

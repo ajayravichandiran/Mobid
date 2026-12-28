@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
 
 import { AuthService } from './auth.service';
+import { environment } from '../../../environments/environment';
 
 
 export interface BidMobNotification {
@@ -30,7 +31,7 @@ interface NotificationResponse {
 export class NotificationService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = environment.apiUrl;
 
   private socket?: Socket;
   private activeUserId: string | null = null;

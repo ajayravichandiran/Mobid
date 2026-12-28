@@ -8,6 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton } from '@ionic/angular';
 import { AlertController } from '@ionic/angular';
 import { NotificationService } from '../core/services/notification.service';
+import { environment } from '../../environments/environment';
 
 interface OrderDetails {
   id: string;
@@ -101,7 +102,7 @@ export class OrderDetailsPage {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  private readonly apiUrl = 'http://localhost:5000';
+  private readonly apiUrl = environment.apiUrl;
 
   readonly order = signal<OrderDetails | null>(null);
   readonly loading = signal(false);

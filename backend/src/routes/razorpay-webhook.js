@@ -58,7 +58,9 @@ export async function handleRazorpayWebhook(req, res) {
 
   const received = Buffer.from(signature, "hex");
 
-  const signatureMatches = timingSafeEqual(expected, received);
+  const signatureMatches =
+    received.length === expected.length &&
+    timingSafeEqual(expected, received);
 
   console.log("Razorpay signature check:", {
     rawBodyValid: Buffer.isBuffer(req.body),

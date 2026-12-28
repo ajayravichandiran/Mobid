@@ -1,5 +1,29 @@
 apply plugin: 'com.android.application'
 
+def releaseKeyProperties = new Properties()
+def releaseKeyPropertiesFile = rootProject.file('key.properties')
+def releaseStoreFile = null
+
+if (releaseKeyPropertiesFile.isFile()) {
+    releaseKeyPropertiesFile.withInputStream { stream ->
+        releaseKeyProperties.load(stream)
+    }
+
+    def storeFilePath = releaseKeyProperties.getProperty('storeFile')?.trim()
+    if (storeFilePath) {
+        releaseStoreFile = rootProject.file(storeFilePath)
+    }
+}
+
+def releaseSigningEnabled = releaseStoreFile?.isFile() &&
+    ['storePassword', 'keyAlias', 'keyPassword'].every { propertyName ->
+        releaseKeyProperties.getProperty(propertyName)?.trim()
+    }
+
+if (releaseKeyPropertiesFile.isFile() && !releaseSigningEnabled) {
+    logger.warn('Release signing is disabled: key.properties must provide all signing values and a valid storeFile.')
+}
+
 android {
     namespace = "com.mobid.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,9 +40,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseSigningEnabled) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseKeyProperties.getProperty('storePassword')
+                keyAlias releaseKeyProperties.getProperty('keyAlias')
+                keyPassword releaseKeyProperties.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
+            debuggable false
+            if (releaseSigningEnabled) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }

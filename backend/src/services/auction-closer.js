@@ -271,9 +271,10 @@ export function startAuctionCloser(io) {
 
   void checkExpiredAuctions();
 
-  setInterval(() => {
+  const interval = setInterval(() => {
     void checkExpiredAuctions();
   }, 3000);
 
   console.log("Auction closing scheduler started.");
+  return () => clearInterval(interval);
 }

@@ -39,6 +39,10 @@ frontend/blob-report/
 backend/uploads/*
 frontend/android/local.properties
 frontend/android/app/build/
+frontend/android/key.properties
+*.jks
+*.keystore
+!frontend/android/key.properties.example
 playwright-report/
 test-results/
 frontend/maestro/*.png

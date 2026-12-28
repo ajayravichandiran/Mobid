@@ -21,6 +21,7 @@ import {
   IonButton,
 } from '@ionic/angular';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface SellerInfo {
   id: string;
@@ -85,7 +86,7 @@ export class SellerStorefrontPage implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly apiUrl = 'http://localhost:5000';
+  private readonly apiUrl = environment.apiUrl;
 
   readonly storefront = signal<Storefront | null>(null);
   readonly loading = signal(true);

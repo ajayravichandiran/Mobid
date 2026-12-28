@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 import {
   IonHeader,
@@ -57,7 +58,7 @@ export class SellerAuctionResultPage {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = environment.apiUrl;
 
   readonly result = signal<AuctionResult | null>(null);
   readonly loading = signal(false);

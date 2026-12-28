@@ -6,6 +6,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { firstValueFrom } from 'rxjs';
 
 import { IonHeader, IonToolbar, IonContent, IonButton } from '@ionic/angular';
+import { environment } from '../../environments/environment';
 
 interface SellerListing {
   id: string;
@@ -29,7 +30,7 @@ export class Tab3Page {
   private http = inject(HttpClient);
   private router = inject(Router);
 
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = environment.apiUrl;
 
   categories = ['Electronics', 'Vehicles', 'Fashion', 'Furniture', 'Collectibles', 'Sports', 'Home', 'Other'];
 

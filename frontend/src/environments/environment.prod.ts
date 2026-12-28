@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:5000', // swap to your live backend URL before deploying
+  // Replace with the deployed API origin before releasing to production.
+  apiUrl: 'https://api.yourdomain.com',
 };

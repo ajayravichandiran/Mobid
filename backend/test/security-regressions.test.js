@@ -137,6 +137,7 @@ test('review rejects invalid rating without a database write', async () => {
 test('failed backend initialization does not start the reminder worker', () => {
   const script = `
     import pg from 'pg';
+    process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'synthetic-jwt-secret-for-tests-only';
     process.env.PGDATABASE = 'bidmob_mock_only';
     pg.Client.prototype.connect = () => { throw new Error('Connection forbidden'); };
@@ -149,17 +150,42 @@ test('failed backend initialization does not start the reminder worker', () => {
   assert.doesNotMatch(child.stdout, /UNEXPECTED_WORKER/);
 });
 
+test('production placeholder secrets fail startup before database access', () => {
+  const script = `
+    import pg from 'pg';
+    process.env.NODE_ENV = 'production';
+    process.env.CORS_ORIGINS = 'https://mobid.example';
+    process.env.JWT_SECRET = 'replace_with_a_long_random_secret';
+    process.env.PGDATABASE = 'bidmob_mock_only';
+    pg.Pool.prototype.query = async () => { console.log('DATABASE_PING'); return { rows: [] }; };
+    await import('./src/server.js');
+  `;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: process.cwd(), encoding: 'utf8', timeout: 10000 });
+  assert.equal(child.status, 1);
+  assert.match(child.stderr, /non-placeholder JWT_SECRET/);
+  assert.doesNotMatch(child.stdout, /DATABASE_PING/);
+});
+
 test('webhook rejects invalid signatures and unknown synthetic gateway orders', async () => {
   const body = Buffer.from(JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { id: 'p', order_id: 'o', status: 'captured', currency: 'INR', amount: 100 } } } }));
   let calls = 0;
   pool.connect = async () => { calls++; return { query: async () => ({ rows: [] }), release() {} }; };
-  for (const valid of [false, true]) {
-    const signature = valid ? createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex') : '0'.repeat(64);
+  const validSignature = createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex');
+  for (const signature of [undefined, 'invalid', '0'.repeat(64), validSignature]) {
     const response = res();
     await handleRazorpayWebhook({ body, get: name => name === 'x-razorpay-signature' ? signature : 'synthetic-event' }, response);
+    const valid = signature === validSignature;
     assert.equal(response.statusCode, valid ? 409 : 401);
     assert.equal(calls, valid ? 1 : 0);
   }
+
+  const nonRawResponse = res();
+  await handleRazorpayWebhook({
+    body: body.toString('utf8'),
+    get: name => name === 'x-razorpay-signature' ? validSignature : 'synthetic-event'
+  }, nonRawResponse);
+  assert.equal(nonRawResponse.statusCode, 401);
+  assert.equal(calls, 1);
 });
 
 test('webhook handles duplicate events and replays without regressing fulfillment', async () => {

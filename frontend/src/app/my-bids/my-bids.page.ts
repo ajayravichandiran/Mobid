@@ -25,6 +25,7 @@ import {
 } from '@ionic/angular';
 
 import { AuthService } from '../core/services/auth.service';
+import { environment } from '../../environments/environment';
 
 type BidStatus =
   | 'leading'
@@ -78,7 +79,7 @@ export class MyBidsPage {
   private router = inject(Router);
   private auth = inject(AuthService);
 
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = environment.apiUrl;
 
   bids = signal<MyBid[]>([]);
   loading = signal(false);

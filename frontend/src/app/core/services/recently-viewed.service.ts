@@ -4,6 +4,7 @@ import type { Subscription } from 'rxjs';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
 import { AuthService } from './auth.service';
+import { environment } from '../../../environments/environment';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PREFIX = 'bidmob_recent_auctions:';
@@ -87,7 +88,7 @@ export class RecentlyViewedService {
     this.state.set({ scope, ids, items: [], loading: ids.length > 0, error: false });
     if (!scope || !ids.length) return;
     const version = this.version;
-    this.request = forkJoin(ids.map(id => this.http.get<{ success: boolean; data: RecentAuction }>(`http://localhost:5000/api/auctions/${id}`).pipe(
+    this.request = forkJoin(ids.map(id => this.http.get<{ success: boolean; data: RecentAuction }>(`${environment.apiUrl}/api/auctions/${id}`).pipe(
       map(response => ({ id, data: response.success && response.data?.id === id ? response.data : null, removed: false, failed: !response.success || response.data?.id !== id })),
       catchError((error: unknown) => of({ id, data: null, removed: error instanceof HttpErrorResponse && (error.status === 404 || error.status === 400), failed: !(error instanceof HttpErrorResponse && (error.status === 404 || error.status === 400)) })),
     ))).subscribe(results => {

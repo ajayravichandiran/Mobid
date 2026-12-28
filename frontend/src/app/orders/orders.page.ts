@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 import { IonHeader, IonToolbar, IonTitle, IonButtons,IonButton, IonBackButton, IonContent } from '@ionic/angular';
 
@@ -42,7 +43,7 @@ export class OrdersPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  private readonly apiUrl = 'http://localhost:5000';
+  private readonly apiUrl = environment.apiUrl;
 
   readonly purchases = signal<BidMobOrder[]>([]);
   readonly sales = signal<BidMobOrder[]>([]);

@@ -17,6 +17,7 @@ import {
   IonBadge
 } from '@ionic/angular';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface WatchedAuction {
   auction_id: string;
@@ -50,7 +51,7 @@ interface WatchedAuction {
 export class WatchlistPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly apiUrl = 'http://localhost:5000';
+  private readonly apiUrl = environment.apiUrl;
 
   readonly auctions = signal<WatchedAuction[]>([]);
   readonly loading = signal(false);

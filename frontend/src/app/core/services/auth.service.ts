@@ -2,6 +2,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface BidMobUser {
   id: string;
@@ -22,7 +23,7 @@ interface LoginResponse {
 export class AuthService {
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://localhost:5000/api/auth';
+  private apiUrl = `${environment.apiUrl}/api/auth`;
 
   private currentUser = signal<BidMobUser | null>(null);
 
