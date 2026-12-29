@@ -13,13 +13,22 @@ import { firstValueFrom } from 'rxjs';
   standalone: true,
   imports: [IonHeader, IonToolbar, IonContent, IonButton],
 })
-export class ProfilePage {
+export class ProfilePage implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
 
   private sellerRouter = inject(Router);
   private readonly http = inject(HttpClient);
   readonly isAdmin = signal(false);
+  private adminCheckInFlight = false;
+
+  ngOnInit(): void {
+    void this.checkAdminAccess();
+  }
+
+  ionViewWillEnter(): void {
+    void this.checkAdminAccess();
+  }
 
   private async checkAdminAccess(): Promise<void> {
     const token = sessionStorage.getItem('bidmob_token');
@@ -27,7 +36,11 @@ export class ProfilePage {
       this.isAdmin.set(false);
       return;
     }
+    if (this.adminCheckInFlight) {
+      return;
+    }
 
+    this.adminCheckInFlight = true;
     try {
       const res = await firstValueFrom(
         this.http.get<{ success: boolean; isAdmin: boolean }>(
@@ -35,9 +48,15 @@ export class ProfilePage {
           { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) },
         ),
       );
-      this.isAdmin.set(Boolean(res?.isAdmin));
+      if (sessionStorage.getItem('bidmob_token') === token) {
+        this.isAdmin.set(Boolean(res?.isAdmin));
+      }
     } catch {
-      this.isAdmin.set(false);
+      if (sessionStorage.getItem('bidmob_token') === token) {
+        this.isAdmin.set(false);
+      }
+    } finally {
+      this.adminCheckInFlight = false;
     }
   }
 
@@ -79,6 +98,7 @@ export class ProfilePage {
   }
 
   logout() {
+    this.isAdmin.set(false);
     this.auth.logout();
     this.router.navigateByUrl('/auth', {
       replaceUrl: true,
