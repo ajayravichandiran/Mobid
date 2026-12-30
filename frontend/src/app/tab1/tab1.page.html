@@ -221,7 +221,7 @@
         {{ selectedCategory ? selectedCategoryName : (statusFilter() === 'upcoming' ? 'Upcoming Auctions' : 'Live
         Auctions') }}
       </h2>
-      <span class="count-label bm-tabular">{{ total }} {{ total === 1 ? 'auction' : 'auctions' }}</span>
+      <span class="count-label bm-tabular" *ngIf="!error()">{{ total }} {{ total === 1 ? 'auction' : 'auctions' }}</span>
     </div>
 
     <p class="state-msg" *ngIf="loading()" role="status">Loading live auctions...</p>

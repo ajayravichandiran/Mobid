@@ -210,6 +210,11 @@ export class Tab1Page implements OnInit, OnDestroy {
       (this.maxPrice && !pricePattern.test(this.maxPrice)) ||
       (this.minPrice && this.maxPrice && Number(this.minPrice) > Number(this.maxPrice))
     ) {
+      this.products.set([]);
+      this.suggestions.set([]);
+      this.showSuggestions.set(false);
+      this.total = 0;
+      this.totalPages = 0;
       this.loading.set(false);
       this.error.set('Enter valid prices with at most two decimal places; minimum must not exceed maximum.');
       return;
@@ -251,24 +256,18 @@ export class Tab1Page implements OnInit, OnDestroy {
             this.showSuggestions.set(false);
           }
 
-          if (this.page === 1 && this.searchTerm.trim().length >= 2) {
-            this.suggestions.set(this.products().slice(0, 5));
-
-            this.showSuggestions.set(this.suggestions().length > 0);
-          } else {
-            this.suggestions.set([]);
-            this.showSuggestions.set(false);
-          }
-
           this.total = response.pagination.total;
           this.totalPages = response.pagination.totalPages;
           this.loading.set(false);
         },
 
         error: () => {
-          this.loading.set(false);
+          this.products.set([]);
           this.suggestions.set([]);
           this.showSuggestions.set(false);
+          this.total = 0;
+          this.totalPages = 0;
+          this.loading.set(false);
           this.error.set('Could not load auctions. Please retry.');
         },
       });
