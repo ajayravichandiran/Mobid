@@ -48,3 +48,7 @@ test-results/
 frontend/maestro/*.png
 frontend/maestro/hierarchy.txt
 frontend/mobid-*.png
+
+# Local editor & Playwright MCP artifacts
+.playwright-mcp/
+.vscode/
