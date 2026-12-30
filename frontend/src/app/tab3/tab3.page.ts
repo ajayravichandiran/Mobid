@@ -192,6 +192,7 @@ export class Tab3Page {
   }
 
   imageUrl(url: string): string {
+    if (url.startsWith('https://')) return url;
     return `${this.apiUrl}${url}`;
   }
 

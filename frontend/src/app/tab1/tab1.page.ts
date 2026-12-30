@@ -238,7 +238,7 @@ export class Tab1Page implements OnInit, OnDestroy {
               category: item.category,
               price: Number(item.current_bid ?? item.starting_price),
               bids: item.bid_count,
-              image: item.image_url?.startsWith('/uploads/') ? `${this.apiUrl}${item.image_url}` : '',
+              image: item.image_url?.startsWith('/uploads/') ? `${this.apiUrl}${item.image_url}` : item.image_url?.startsWith('https://') ? item.image_url : '',
               emoji: '??',
               color: 'uploaded',
               startsAt: new Date(item.start_at).getTime(),
@@ -274,7 +274,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   recentImage(url: string | null): string {
-    return url?.startsWith('/uploads/') ? `${this.apiUrl}${url}` : '';
+    return url?.startsWith('/uploads/') ? `${this.apiUrl}${url}` : url?.startsWith('https://') ? url : '';
   }
 
   recentStatus(status: string, endsAt: string): string {

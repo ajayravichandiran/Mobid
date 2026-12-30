@@ -118,7 +118,7 @@ export class AdminDashboardPage implements OnInit {
   }
 
   productImageUrl(url: string | null): string {
-    return url?.startsWith('/uploads/') ? `${environment.apiUrl}${url}` : '';
+    return url?.startsWith('/uploads/') ? `${environment.apiUrl}${url}` : url?.startsWith('https://') ? url : '';
   }
 
   async proposeFairPrice(p: PendingProduct): Promise<void> {

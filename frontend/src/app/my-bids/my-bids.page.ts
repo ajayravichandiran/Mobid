@@ -199,6 +199,7 @@ export class MyBidsPage {
   }
 
   imageUrl(url: string | null): string {
+    if (url?.startsWith('https://')) return url;
     if (!url?.startsWith('/uploads/')) return '';
     return `${this.apiUrl}${url}`;
   }
